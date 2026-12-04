@@ -8,6 +8,10 @@ whether the plan is feasible.
 
 **Live app:** <https://pricing-feasibility.vercel.app> · **API docs:** <https://pricing-feasibility.vercel.app/docs>
 
+**فيديو عربي (دقيقتان):** [docs/demo.mp4](docs/demo.mp4) · **دراسة الحالة (عربي/إنجليزي):** [docs/case-study.pdf](docs/case-study.pdf)
+
+**Two-minute Arabic walkthrough:** [docs/demo.mp4](docs/demo.mp4) · **One-page case study (Arabic + English):** [docs/case-study.pdf](docs/case-study.pdf)
+
 ## What it does
 
 | Area | What you get |
