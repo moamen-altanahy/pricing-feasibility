@@ -71,6 +71,7 @@ svg.chart{width:100%;height:auto;display:block}
       <div><label for="packaging">التغليف للدفعة ($)</label><input id="packaging" type="number" min="0" step="1" value="8"></div>
     </div>
     <p class="muted" id="batch"></p>
+    <p><button class="btn ghost" type="button" id="dl">تنزيل التقرير (CSV)</button></p>
   </div>
 
   <div id="verdict" class="verdict feasible"></div>
@@ -112,6 +113,7 @@ svg.chart{width:100%;height:auto;display:block}
   البيانات: World Bank Commodity Markets (Pink Sheet)، أسعار شهرية 2015M01 إلى 2024M12، تُحدَّث في 2025-01-03.<br>
   الكميات في الوصفة لكل 1,000 وحدة، والتكلفة = الكمية × السعر المنشور + العمل + الطاقة + التغليف + مصاريف غير مباشرة. الهامش = (السعر − التكلفة) ÷ السعر.
 </footer>
+<script>document.getElementById("dl").onclick=function(){var p=new URLSearchParams({recipe:document.getElementById("recipe").value,month:document.getElementById("month").value,margin:document.getElementById("margin").value,volume:document.getElementById("volume").value,fixed:document.getElementById("fixed").value,wage:document.getElementById("wage").value,tariff:document.getElementById("tariff").value,packaging:document.getElementById("packaging").value});location.href="/api/analyze.csv?"+p.toString();};</script>
 <div id="toast"><div></div></div>
 <script>
 var state = {recipe:'can', month:'', margin:25, volume:300000, fixed:12000, wage:3.5, tariff:0.12, packaging:8};

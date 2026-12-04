@@ -1,5 +1,7 @@
 """Pricing and feasibility API."""
 import os
+import csv
+import io
 import uuid
 from datetime import datetime, timezone
 
@@ -110,6 +112,39 @@ def analyze_route(recipe: str = "can", month: str = "", margin: float = None, wa
     result["history"] = history(result["recipe"], 60, wage=wage, tariff=tariff, packaging=packaging)
     result["commodities"] = sorted({i["commodity"] for i in result["recipe"]["inputs"]})
     return result
+
+
+def _csv_response(rows, name, columns=None):
+    cols = columns or []
+    for r in rows:
+        for k in r:
+            if k not in cols and not isinstance(r[k], (dict, list)):
+                cols.append(k)
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(cols)
+    for r in rows:
+        w.writerow([r.get(c, "") for c in cols])
+    return Response("\ufeff" + out.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="%s"' % name})
+
+
+@app.get("/api/analyze.csv")
+def analyze_csv(recipe: str = "can", month: str = "", margin: float = None, wage: float = None,
+                tariff: float = None, packaging: float = None, fixed: float = None, volume: int = None):
+    r = analyze_route(recipe, month, margin, wage, tariff, packaging, fixed, volume)
+    rows = [{"section": "cost", "item": l["commodity"], "quantity": l["qty"], "price": l["price"], "amount": l["cost"]}
+            for l in r["cost"]["lines"]]
+    for k in ("materials", "labor", "energy", "packaging", "overhead", "total"):
+        rows.append({"section": "cost", "item": k, "quantity": "", "price": "", "amount": r["cost"][k]})
+    for k in ("month", "price_batch", "price_unit", "cost_unit", "breakeven_units", "volume", "fixed_cost",
+              "margin", "headroom", "verdict", "monthly_profit"):
+        rows.append({"section": "result", "item": k, "quantity": "", "price": "", "amount": r[k]})
+    for s_ in r["sensitivity"]:
+        rows.append({"section": "sensitivity", "item": "input prices %+d%%" % s_["shift"], "quantity": "",
+                     "price": s_["cost"], "amount": s_["margin"]})
+    return _csv_response(rows, "pricing-%s-%s.csv" % (r["recipe"]["id"], r["month"]),
+                         ["section", "item", "quantity", "price", "amount"])
 
 
 class Scenario(BaseModel):
