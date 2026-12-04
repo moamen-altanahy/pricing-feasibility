@@ -1,0 +1,273 @@
+PAGE = """<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسعير المنتج ودراسة الجدوى</title>
+<style>
+:root{--ink:#10201c;--muted:#5d6f6a;--bg:#f4f7f6;--card:#fff;--line:#dfe7e4;--brand:#0f6b57;--brand2:#0a4a3c;
+--ok:#1c7a4a;--okbg:#e7f5ec;--warn:#8a5a00;--warnbg:#fdf3dd;--bad:#a32222;--badbg:#fdeaea}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6}
+header{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;padding:22px 16px 26px}
+header h1{margin:0;font-size:22px}
+header p{margin:8px 0 0;font-size:14px;opacity:.92}
+main{padding:14px 12px 40px;max-width:1080px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+select,input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff;color:var(--ink);font-family:inherit}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+.grid.two{grid-template-columns:1fr 1fr}
+h2{font-size:17px;margin:2px 0 10px}
+h3{font-size:15px;margin:0 0 8px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:19px;font-weight:700;margin-top:2px}
+.kpi .s{font-size:11px;color:var(--muted);margin-top:2px}
+.verdict{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-weight:600;font-size:15px}
+.verdict.feasible{background:var(--okbg);color:var(--ok);border:1px solid #bfe3cd}
+.verdict.thin{background:var(--warnbg);color:var(--warn);border:1px solid #f0dfae}
+.verdict.infeasible{background:var(--badbg);color:var(--bad);border:1px solid #f2c4c4}
+.verdict span{display:block;font-weight:400;font-size:13px;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:12px}
+tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:none}
+.btn{display:inline-block;background:var(--brand);color:#fff;border:none;border-radius:10px;padding:11px 18px;font-size:15px;font-family:inherit;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+.btn.small{padding:6px 12px;font-size:13px}
+.muted{color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sc{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sc:last-child{border-bottom:none}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:600}
+.tag.feasible{background:var(--okbg);color:var(--ok)}
+.tag.thin{background:var(--warnbg);color:var(--warn)}
+.tag.infeasible{background:var(--badbg);color:var(--bad)}
+footer{padding:18px 14px 40px;color:var(--muted);font-size:12px;text-align:center;line-height:1.8}
+#toast{position:fixed;bottom:18px;left:0;right:0;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+#toast.on{opacity:1}
+#toast div{display:inline-block;background:#10201c;color:#fff;padding:9px 16px;border-radius:999px;font-size:14px}
+svg.chart{width:100%;height:auto;display:block}
+@media(min-width:720px){.grid{grid-template-columns:1fr 1fr 1fr}.kpis{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>تسعير المنتج ودراسة الجدوى</h1>
+  <p>تكلفة كل منتج من أسعار السلع العالمية المنشورة، ثم السعر الذي يحقق الهامش، وحجم التعادل، وحكم على الجدوى.</p>
+</header>
+<main>
+  <div class="card">
+    <div class="grid">
+      <div><label for="recipe">المنتج</label><select id="recipe"></select></div>
+      <div><label for="month">شهر الأسعار</label><select id="month"></select></div>
+      <div><label for="margin">الهامش المستهدف %</label><input id="margin" type="number" min="0" max="90" step="1" value="25"></div>
+      <div><label for="volume">الحجم المخطط شهرياً (وحدة)</label><input id="volume" type="number" min="1" step="1000" value="300000"></div>
+      <div><label for="fixed">التكاليف الثابتة شهرياً ($)</label><input id="fixed" type="number" min="0" step="500" value="12000"></div>
+      <div><label for="wage">أجر ساعة العمل ($)</label><input id="wage" type="number" min="0" step="0.1" value="3.5"></div>
+      <div><label for="tariff">سعر الكهرباء ($/kWh)</label><input id="tariff" type="number" min="0" step="0.01" value="0.12"></div>
+      <div><label for="packaging">التغليف للدفعة ($)</label><input id="packaging" type="number" min="0" step="1" value="8"></div>
+    </div>
+    <p class="muted" id="batch"></p>
+  </div>
+
+  <div id="verdict" class="verdict feasible"></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card">
+    <h2>تفصيل التكلفة</h2>
+    <table id="cost"></table>
+  </div>
+
+  <div class="card">
+    <h2>حساسية الهامش لتغير أسعار المدخلات</h2>
+    <table id="sens"></table>
+    <p class="muted">السعر ثابت كما حُسب، والتكلفة تتحرك مع أسعار المدخلات المنشورة.</p>
+  </div>
+
+  <div class="card">
+    <h2>تكلفة الدفعة عبر 60 شهراً</h2>
+    <div id="chart"></div>
+    <p class="muted" id="chartnote"></p>
+  </div>
+
+  <div class="card">
+    <h2>حفظ السيناريو</h2>
+    <div class="row">
+      <input id="sname" placeholder="اسم السيناريو" style="flex:1;min-width:180px">
+      <button class="btn" id="save">حفظ</button>
+    </div>
+    <p class="muted">يُحفظ السعر والتكلفة وحجم التعادل كما حُسبت على الخادم، لا كما أرسلها المتصفح.</p>
+  </div>
+
+  <div class="card">
+    <h2>السيناريوهات المحفوظة</h2>
+    <div id="scenarios"><p class="muted">لا سيناريوهات محفوظة بعد.</p></div>
+  </div>
+</main>
+<footer>
+  البيانات: World Bank Commodity Markets (Pink Sheet)، أسعار شهرية 2015M01 إلى 2024M12، تُحدَّث في 2025-01-03.<br>
+  الكميات في الوصفة لكل 1,000 وحدة، والتكلفة = الكمية × السعر المنشور + العمل + الطاقة + التغليف + مصاريف غير مباشرة. الهامش = (السعر − التكلفة) ÷ السعر.
+</footer>
+<div id="toast"><div></div></div>
+<script>
+var state = {recipe:'can', month:'', margin:25, volume:300000, fixed:12000, wage:3.5, tariff:0.12, packaging:8};
+function el(id){ return document.querySelector('#' + id); }
+function fmt(n, d){ var v = (n === null || n === undefined) ? 0 : n; return Number(v).toLocaleString('en-US', {minimumFractionDigits: d||0, maximumFractionDigits: d||0}); }
+function money(n, d){ return '<span dir="ltr">$ ' + fmt(n, d === undefined ? 2 : d) + '</span>'; }
+function num(n, d){ return '<span dir="ltr">' + fmt(n, d === undefined ? 2 : d) + '</span>'; }
+function pct(n){ return '<span dir="ltr">' + fmt(n, 1) + '%</span>'; }
+function esc(s){ return String(s === null || s === undefined ? '' : s).replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+function toast(m){ var t = document.querySelector('#toast div'); t.textContent = m; el('toast').classList.add('on'); setTimeout(function(){ el('toast').classList.remove('on'); }, 2400); }
+var VLABEL = {feasible:'قابلة للتنفيذ', thin:'هامش ضيق', infeasible:'غير مجدية'};
+
+function query(){
+  var p = new URLSearchParams();
+  p.set('recipe', state.recipe);
+  p.set('month', state.month);
+  p.set('margin', state.margin);
+  p.set('volume', state.volume);
+  p.set('fixed', state.fixed);
+  p.set('wage', state.wage);
+  p.set('tariff', state.tariff);
+  p.set('packaging', state.packaging);
+  return p.toString();
+}
+
+async function load(){
+  var d = await (await fetch('/api/analyze?' + query())).json();
+  if (d.detail) { toast('خطأ: ' + d.detail); return; }
+  state.month = d.month;
+  el('month').value = d.month;
+  el('batch').textContent = 'الدفعة: ' + d.recipe.unit_ar + ' — ' + d.recipe.name_en;
+  var v = el('verdict');
+  v.className = 'verdict ' + d.verdict;
+  v.innerHTML = VLABEL[d.verdict] + '<span>' + esc(d.reason) + '</span>';
+
+  el('kpis').innerHTML = [
+    ['تكلفة الوحدة', money(d.cost_unit, 3), 'الدفعة: ' + money(d.cost.total)],
+    ['سعر البيع للوحدة', money(d.price_unit, 3), 'بهامش ' + pct(d.margin)],
+    ['سعر الدفعة', money(d.price_batch), 'لكل ' + esc(d.recipe.unit_ar.replace('لكل ', ''))],
+    ['حجم التعادل شهرياً', num(Math.ceil(d.breakeven_units || 0), 0), 'المخطط: ' + num(d.volume, 0)],
+    ['الربح الشهري', money(d.monthly_profit), 'بعد التكاليف الثابتة'],
+    ['متسع السعر', d.headroom === null ? '—' : pct(d.headroom), 'قبل أن يهبط الهامش إلى 10%']
+  ].map(function(r){ return '<div class="kpi"><div class="k">' + r[0] + '</div><div class="v">' + r[1] + '</div><div class="s">' + r[2] + '</div></div>'; }).join('');
+
+  var rows = d.cost.lines.map(function(l){
+    return '<tr><td>' + esc(l.commodity) + '</td><td>' + num(l.qty, 3) + '</td><td>' + money(l.price, 2) + '</td><td>' + money(l.cost) + '</td></tr>';
+  }).join('');
+  el('cost').innerHTML =
+    '<thead><tr><th>المدخل</th><th>الكمية</th><th>السعر المنشور</th><th>التكلفة</th></tr></thead><tbody>' +
+    rows +
+    '<tr><td>العمل</td><td>' + num(d.recipe.labor_hours, 1) + ' ساعة</td><td>' + money(state.wage) + '</td><td>' + money(d.cost.labor) + '</td></tr>' +
+    '<tr><td>الطاقة</td><td>' + num(d.recipe.energy_kwh, 0) + ' kWh</td><td>' + money(state.tariff) + '</td><td>' + money(d.cost.energy) + '</td></tr>' +
+    '<tr><td>التغليف</td><td>—</td><td>—</td><td>' + money(d.cost.packaging) + '</td></tr>' +
+    '<tr><td>مصاريف غير مباشرة</td><td>' + pct(d.recipe.overhead_pct) + '</td><td>—</td><td>' + money(d.cost.overhead) + '</td></tr>' +
+    '</tbody><tfoot><tr><td>إجمالي الدفعة</td><td></td><td></td><td>' + money(d.cost.total) + '</td></tr></tfoot>';
+
+  el('sens').innerHTML =
+    '<thead><tr><th>تغير أسعار المدخلات</th><th>تكلفة الدفعة</th><th>الهامش عند السعر الحالي</th></tr></thead><tbody>' +
+    d.sensitivity.map(function(s){
+      return '<tr><td>' + (s.shift > 0 ? '+' : '') + num(s.shift, 0) + '%</td><td>' + money(s.cost) + '</td><td>' + (s.margin === null ? '—' : pct(s.margin)) + '</td></tr>';
+    }).join('') + '</tbody>';
+
+  drawChart(d.history);
+  loadScenarios();
+}
+
+function drawChart(h){
+  if (!h || h.length < 2) { el('chart').innerHTML = '<p class="muted">لا بيانات كافية.</p>'; return; }
+  var w = 320, ht = 90, pad = 6;
+  var vals = h.map(function(p){ return p.cost; });
+  var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+  var span = (max - min) || 1;
+  var pts = h.map(function(p, i){
+    var x = pad + i * (w - 2 * pad) / (h.length - 1);
+    var y = ht - pad - (p.cost - min) * (ht - 2 * pad) / span;
+    return x.toFixed(1) + ',' + y.toFixed(1);
+  }).join(' ');
+  el('chart').innerHTML = '<svg class="chart" viewBox="0 0 ' + w + ' ' + ht + '" preserveAspectRatio="none">' +
+    '<polyline fill="none" stroke="#0f6b57" stroke-width="2" points="' + pts + '"></polyline></svg>';
+  var first = h[0], last = h[h.length - 1];
+  el('chartnote').innerHTML = 'من ' + esc(first.month) + ' (' + money(first.cost) + ') إلى ' + esc(last.month) + ' (' + money(last.cost) + ') — أدنى ' + money(min) + ' وأعلى ' + money(max) + ' للدفعة.';
+}
+
+async function loadScenarios(){
+  var d = await (await fetch('/api/scenarios')).json();
+  if (!d.rows || !d.rows.length) { el('scenarios').innerHTML = '<p class="muted">لا سيناريوهات محفوظة بعد.</p>'; return; }
+  el('scenarios').innerHTML = d.rows.map(function(r){
+    return '<div class="sc"><div><div><b>' + esc(r.name) + '</b> <span class="tag ' + esc(r.verdict) + '">' + (VLABEL[r.verdict] || esc(r.verdict)) + '</span></div>' +
+      '<div class="muted">' + esc(r.recipe_id) + ' · ' + esc(r.month) + ' · سعر الوحدة ' + money(r.price_unit, 3) + ' · تعادل ' + num(r.breakeven_units, 0) + '</div></div>' +
+      '<button class="btn ghost small" data-del="' + esc(r.id) + '">حذف</button></div>';
+  }).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-del]'), function(b){
+    b.onclick = async function(){
+      await fetch('/api/scenarios/' + b.dataset.del, {method:'DELETE'});
+      toast('تم الحذف');
+      loadScenarios();
+    };
+  });
+}
+
+async function boot(){
+  var r = await (await fetch('/api/recipes')).json();
+  el('recipe').innerHTML = r.rows.map(function(x){
+    return '<option value="' + esc(x.id) + '">' + esc(x.name_ar) + '</option>';
+  }).join('');
+  var h = await (await fetch('/api/analyze?recipe=' + encodeURIComponent(r.rows[0].id))).json();
+  el('month').innerHTML = h.months.map(function(m){
+    return '<option value="' + esc(m) + '">' + esc(m.replace('M', '-')) + '</option>';
+  }).join('');
+  state.month = h.months[h.months.length - 1];
+  el('month').value = state.month;
+  applyRecipe(h.recipe);
+  await load();
+}
+
+function applyRecipe(rec){
+  el('margin').value = rec.margin;
+  el('volume').value = rec.volume;
+  el('fixed').value = rec.fixed_cost;
+  el('packaging').value = rec.packaging;
+  state.margin = rec.margin;
+  state.volume = rec.volume;
+  state.fixed = rec.fixed_cost;
+  state.packaging = rec.packaging;
+}
+
+function bind(id, key, cast){
+  el(id).onchange = function(e){
+    state[key] = cast ? cast(e.target.value) : e.target.value;
+    load();
+  };
+}
+bind('margin', 'margin', Number);
+bind('volume', 'volume', Number);
+bind('fixed', 'fixed', Number);
+bind('wage', 'wage', Number);
+bind('tariff', 'tariff', Number);
+bind('packaging', 'packaging', Number);
+el('month').onchange = function(e){ state.month = e.target.value; load(); };
+el('recipe').onchange = async function(e){
+  state.recipe = e.target.value;
+  var h = await (await fetch('/api/analyze?recipe=' + encodeURIComponent(state.recipe) + '&month=' + encodeURIComponent(state.month))).json();
+  applyRecipe(h.recipe);
+  load();
+};
+el('save').onclick = async function(){
+  var name = el('sname').value.trim();
+  if (!name) { toast('اكتب اسم السيناريو'); return; }
+  var body = {name:name, recipe_id:state.recipe, month:state.month, margin:state.margin, wage:state.wage,
+              tariff:state.tariff, packaging:state.packaging, fixed_cost:state.fixed, volume:state.volume};
+  var res = await fetch('/api/scenarios', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  if (res.ok) { el('sname').value = ''; toast('تم الحفظ'); loadScenarios(); }
+  else { var e2 = await res.json(); toast('خطأ: ' + (e2.detail || 'لم يُحفظ')); }
+};
+boot();
+</script>
+</body>
+</html>
+"""

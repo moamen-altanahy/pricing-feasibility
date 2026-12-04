@@ -1,0 +1,161 @@
+"""Pricing and feasibility API."""
+import os
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import FastAPI, HTTPException, Response
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
+
+from . import logic, recipes
+from .db import Database, init_db
+from .ui import PAGE
+
+app = FastAPI(title="Product pricing and feasibility", version="1.0")
+
+
+def db():
+    return Database()
+
+
+@app.on_event("startup")
+def startup():
+    init_db(db())
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    return PAGE
+
+
+@app.get("/api/health")
+def health():
+    d = db()
+    row = d.query("SELECT COUNT(*) AS n, COUNT(DISTINCT commodity) AS c, COUNT(DISTINCT month) AS m,"
+                  " MIN(month) AS first_month, MAX(month) AS last_month FROM prices")[0]
+    return {"status": "ok", "rows": int(row["n"]), "commodities": int(row["c"]), "months": int(row["m"]),
+            "first_month": row["first_month"], "last_month": row["last_month"]}
+
+
+def prices_for(month):
+    rows = db().query("SELECT commodity, price FROM prices WHERE month = ?", (month,))
+    if not rows:
+        raise HTTPException(404, "no prices for that month")
+    return {r["commodity"]: float(r["price"]) for r in rows}
+
+
+def months():
+    return [r["month"] for r in db().query("SELECT DISTINCT month FROM prices ORDER BY month")]
+
+
+def history(recipe, n=60, **kw):
+    """Cost per batch for the last n months, recomputed from the published prices."""
+    rows = db().query("SELECT month, commodity, price FROM prices ORDER BY month")
+    by_month = {}
+    for r in rows:
+        by_month.setdefault(r["month"], {})[r["commodity"]] = float(r["price"])
+    out = []
+    for m in sorted(by_month)[-n:]:
+        p = by_month[m]
+        if any(i["commodity"] not in p for i in recipe["inputs"]):
+            continue
+        c = logic.cost_breakdown(recipe, p, kw.get("wage"), kw.get("tariff"), kw.get("packaging"))
+        out.append({"month": m, "cost": c["total"]})
+    return out
+
+
+def analyze(recipe_id, month, margin, wage, tariff, packaging, fixed_cost, volume):
+    recipe = recipes.get(recipe_id)
+    if recipe is None:
+        raise HTTPException(404, "unknown product")
+    prices = prices_for(month)
+    missing = [i["commodity"] for i in recipe["inputs"] if i["commodity"] not in prices]
+    if missing:
+        raise HTTPException(400, "missing prices for: " + ", ".join(missing))
+    result = logic.evaluate(recipe, prices, margin, wage, tariff, packaging, fixed_cost, volume)
+    result["month"] = month
+    result["recipe"] = recipe
+    result["prices"] = {k: v for k, v in prices.items() if k in {i["commodity"] for i in recipe["inputs"]}}
+    return result
+
+
+@app.get("/api/recipes")
+def list_recipes():
+    latest = months()[-1]
+    prices = prices_for(latest)
+    out = []
+    for r in recipes.RECIPES:
+        if any(i["commodity"] not in prices for i in r["inputs"]):
+            continue
+        e = logic.evaluate(r, prices)
+        out.append({"id": r["id"], "name_ar": r["name_ar"], "name_en": r["name_en"], "unit_ar": r["unit_ar"],
+                    "cost_unit": e["cost_unit"], "price_unit": e["price_unit"],
+                    "breakeven_units": e["breakeven_units"], "volume": e["volume"],
+                    "verdict": e["verdict"], "month": latest})
+    return {"month": latest, "rows": out}
+
+
+@app.get("/api/analyze")
+def analyze_route(recipe: str = "can", month: str = "", margin: float = None, wage: float = None,
+                  tariff: float = None, packaging: float = None, fixed: float = None, volume: int = None):
+    month = month or months()[-1]
+    if margin is not None and not (0 <= margin < 95):
+        raise HTTPException(400, "margin must be between 0 and 95")
+    if volume is not None and volume <= 0:
+        raise HTTPException(400, "volume must be positive")
+    if fixed is not None and fixed < 0:
+        raise HTTPException(400, "fixed cost cannot be negative")
+    result = analyze(recipe, month, margin, wage, tariff, packaging, fixed, volume)
+    result["months"] = months()
+    result["history"] = history(result["recipe"], 60, wage=wage, tariff=tariff, packaging=packaging)
+    result["commodities"] = sorted({i["commodity"] for i in result["recipe"]["inputs"]})
+    return result
+
+
+class Scenario(BaseModel):
+    name: str
+    recipe_id: str
+    month: str
+    margin: float
+    wage: float
+    tariff: float
+    packaging: float
+    fixed_cost: float
+    volume: int
+
+
+@app.get("/api/scenarios")
+def list_scenarios():
+    rows = db().query("SELECT * FROM scenarios ORDER BY created_at DESC LIMIT 50")
+    return {"rows": rows}
+
+
+@app.post("/api/scenarios")
+def save_scenario(s: Scenario):
+    name = s.name.strip()
+    if not (1 <= len(name) <= 60):
+        raise HTTPException(400, "name must be 1-60 characters")
+    if s.volume <= 0:
+        raise HTTPException(400, "volume must be positive")
+    if not (0 <= s.margin < 95):
+        raise HTTPException(400, "margin must be between 0 and 95")
+    if s.fixed_cost < 0 or s.wage < 0 or s.tariff < 0 or s.packaging < 0:
+        raise HTTPException(400, "costs cannot be negative")
+    r = analyze(s.recipe_id, s.month, s.margin, s.wage, s.tariff, s.packaging, s.fixed_cost, s.volume)
+    sid = uuid.uuid4().hex[:12]
+    db().execute(
+        "INSERT INTO scenarios (id, name, recipe_id, month, margin, wage, tariff, packaging, fixed_cost, volume,"
+        " unit_cost, price_unit, breakeven_units, headroom, verdict, created_at)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (sid, name, s.recipe_id, s.month, s.margin, s.wage, s.tariff, s.packaging, s.fixed_cost, s.volume,
+         round(r["cost_unit"], 4), round(r["price_unit"], 4),
+         int(r["breakeven_units"]) if r["breakeven_units"] is not None else None,
+         round(r["headroom"], 2) if r["headroom"] is not None else None, r["verdict"],
+         datetime.now(timezone.utc).isoformat(timespec="seconds")))
+    return {"saved": sid, "verdict": r["verdict"]}
+
+
+@app.delete("/api/scenarios/{sid}")
+def delete_scenario(sid: str):
+    db().execute("DELETE FROM scenarios WHERE id = ?", (sid,))
+    return Response(status_code=204)
