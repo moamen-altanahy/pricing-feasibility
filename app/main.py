@@ -9,11 +9,17 @@ from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-from . import logic, recipes
+from . import logic
+from . import hardening, recipes
 from .db import Database, init_db
 from .ui import PAGE
+from fastapi.middleware.gzip import GZipMiddleware
 
 app = FastAPI(title="Product pricing and feasibility", version="1.0")
+
+_WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
+hardening.install(app, write_limiter=_WRITE_LIMITER, write_paths=("/api/scenarios",))
+app.add_middleware(GZipMiddleware, minimum_size=600)
 
 
 def db():
@@ -99,7 +105,8 @@ def list_recipes():
 
 @app.get("/api/analyze")
 def analyze_route(recipe: str = "can", month: str = "", margin: float = None, wage: float = None,
-                  tariff: float = None, packaging: float = None, fixed: float = None, volume: int = None):
+                  tariff: float = None, packaging: float = None, fixed: float = None, volume: int = None,
+                  section: str = ""):
     month = month or months()[-1]
     if margin is not None and not (0 <= margin < 95):
         raise HTTPException(400, "margin must be between 0 and 95")
@@ -111,7 +118,10 @@ def analyze_route(recipe: str = "can", month: str = "", margin: float = None, wa
     result["months"] = months()
     result["history"] = history(result["recipe"], 60, wage=wage, tariff=tariff, packaging=packaging)
     result["commodities"] = sorted({i["commodity"] for i in result["recipe"]["inputs"]})
-    return result
+    try:
+        return hardening.pick_section(result, section)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 def _csv_response(rows, name, columns=None):
