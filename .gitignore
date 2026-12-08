@@ -4,3 +4,4 @@ pricing.db
 .vercel
 .env
 .pytest_cache/
+.env*
