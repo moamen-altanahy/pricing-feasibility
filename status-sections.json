@@ -1,0 +1,29 @@
+{
+  "docs": {
+    "architecture": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/ARCHITECTURE.md",
+    "decisions": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/DECISIONS.md",
+    "runbook": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/RUNBOOK.md",
+    "caseStudy": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/CASE-STUDY.md",
+    "ci": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/.github/workflows/ci.yml",
+    "loadTest": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/scripts/load-test.mjs"
+  },
+  "security": {
+    "audit": null,
+    "note": "Scenarios are saved per session; an audit row per change is pending.",
+    "rateLimit": "per client, from the environment (RATE_LIMIT / WRITE_LIMIT_PER_HOUR)",
+    "evidence": [
+      {
+        "label": "docs/DECISIONS.md",
+        "href": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/DECISIONS.md"
+      }
+    ]
+  },
+  "seed": {
+    "script": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/app/seed.py",
+    "label": "CMO price series"
+  },
+  "staging": {},
+  "monitoring": {},
+  "demo": {},
+  "p95BudgetMs": 2000
+}
