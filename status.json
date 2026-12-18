@@ -1,4 +1,34 @@
 {
-  "generated": false,
-  "note": "written by CI"
+  "generated": true,
+  "generatedAt": "2026-12-18T10:59:32.084944+00:00",
+  "commit": "a31b82e8a13927836978adc2955c826cc31fbb97",
+  "branch": "main",
+  "runId": "50281085554",
+  "runUrl": "https://github.com/moamen-altanahy/pricing-feasibility/actions/runs/50281085554",
+  "tests": {
+    "unit": 22,
+    "integration": 0,
+    "e2e": 7,
+    "total": 29,
+    "passed": 29,
+    "failed": 1
+  },
+  "coverage": {
+    "statements": 89.24558587479936,
+    "branches": 89.24558587479936,
+    "functions": 89.24558587479936,
+    "lines": 89.24558587479936
+  },
+  "load": {
+    "p95Ms": 235,
+    "requests": 200,
+    "errors": 200
+  },
+  "whatsNew": [
+    "A production status page at /status fed by CI.",
+    "A /health endpoint that checks the price database, no login required.",
+    "JSON access logs carrying the request id.",
+    "An internal error sink at /api/errors with a summary endpoint.",
+    "CI on GitHub Actions: pytest with coverage, end-to-end checks, a load test, status numbers committed back."
+  ]
 }
