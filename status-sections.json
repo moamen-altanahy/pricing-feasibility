@@ -20,7 +20,8 @@
   },
   "seed": {
     "script": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/app/seed.py",
-    "label": "CMO price series"
+    "label": "the CMO price series, 1,920 rows",
+    "detail": "app/seed.py loads the commodity price series into SQLite or Postgres once. Boundary inputs are refused with a clear 400 (an unknown month, a negative cost), and a scenario where every unit loses money renders its negative margin instead of hiding it."
   },
   "staging": {},
   "monitoring": {},
