@@ -5,7 +5,8 @@
     "runbook": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/RUNBOOK.md",
     "caseStudy": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/CASE-STUDY.md",
     "ci": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/.github/workflows/ci.yml",
-    "loadTest": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/scripts/load-test.mjs"
+    "loadTest": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/scripts/load-test.mjs",
+    "api": "https://pricing-feasibility.vercel.app/docs"
   },
   "security": {
     "audit": null,
@@ -26,5 +27,27 @@
   "staging": {},
   "monitoring": {},
   "demo": {},
-  "p95BudgetMs": 2000
+  "p95BudgetMs": 2000,
+  "data": {
+    "engine": "PostgreSQL",
+    "detail": "Scenarios, cost inputs and their computed results are PostgreSQL rows; the dashboard reads them through the API.",
+    "api": "/api",
+    "evidence": [
+      {
+        "label": "architecture",
+        "href": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/ARCHITECTURE.md"
+      },
+      {
+        "label": "API docs",
+        "href": "https://pricing-feasibility.vercel.app/docs"
+      }
+    ]
+  },
+  "performance": {
+    "cache": "cache headers on the read endpoints"
+  },
+  "media": {
+    "caseStudy": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/CASE-STUDY.md",
+    "video": "https://github.com/moamen-altanahy/pricing-feasibility/raw/main/docs/walkthrough-video.mp4"
+  }
 }
