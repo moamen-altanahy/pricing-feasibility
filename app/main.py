@@ -23,8 +23,11 @@ app.add_middleware(GZipMiddleware, minimum_size=600)
 
 # Operations surface (ops/kit_fastapi.py): /health, /status, /status.json and the error sink.
 from ops import kit_fastapi as kit  # noqa: E402
+from app.demo_probe import rollback_probe  # noqa: E402
+
 kit.install(app, app_name="Product Pricing and Feasibility",
-            db_check=lambda: db().query("SELECT COUNT(*) AS n FROM prices"))
+            db_check=lambda: db().query("SELECT COUNT(*) AS n FROM prices"),
+            demo_txn=lambda: rollback_probe(db()))
 
 
 def db():
