@@ -26,7 +26,16 @@
   },
   "staging": {},
   "monitoring": {},
-  "demo": {},
+  "demo": {
+    "rateLimit": {
+      "path": "/demo/limited",
+      "times": 6
+    },
+    "permission": {
+      "method": "GET",
+      "path": "/demo/forbidden"
+    }
+  },
   "p95BudgetMs": 2000,
   "data": {
     "engine": "PostgreSQL",
