@@ -83,6 +83,9 @@ SCHEMA = [
         verdict TEXT,
         created_at TEXT NOT NULL
     )""",
+    "CREATE INDEX IF NOT EXISTS idx_scenarios_recipe ON scenarios(recipe_id, month)",
+    "CREATE INDEX IF NOT EXISTS idx_scenarios_verdict ON scenarios(verdict)",
+    "CREATE INDEX IF NOT EXISTS idx_prices_commodity ON prices(commodity)",
 ]
 
 

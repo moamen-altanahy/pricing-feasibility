@@ -44,7 +44,8 @@
     ]
   },
   "performance": {
-    "cache": "cache headers on the read endpoints"
+    "cache": "cache headers on the read endpoints",
+    "indexes": "3 indexes: scenarios by recipe and month, scenarios by verdict, prices by commodity"
   },
   "media": {
     "caseStudy": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/CASE-STUDY.md",
