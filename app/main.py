@@ -97,7 +97,13 @@ def analyze(recipe_id, month, margin, wage, tariff, packaging, fixed_cost, volum
 
 @app.get("/api/recipes")
 def list_recipes():
-    latest = months()[-1]
+    available = months()
+    if not available:
+        # A deployment whose prices have not been loaded yet is an empty state, not a server error.
+        # This used to raise IndexError and answer 500, which is how CI found it.
+        return {"month": None, "rows": [],
+                "note": "no price data has been loaded for this deployment yet"}
+    latest = available[-1]
     prices = prices_for(latest)
     out = []
     for r in recipes.RECIPES:
