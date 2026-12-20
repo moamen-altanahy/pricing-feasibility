@@ -67,7 +67,7 @@ quoted as a result: the file needs a clean run before its test count and its p95
 
 - The status file contradicts itself (29 passed, 1 failed) and its load block records an error on every request;
   the numbers are reported here as they are, not repaired by hand.
-- No database restore drill is recorded for this project.
+- A restore drill runs (scripts/restore-drill.py) and its report is committed at `docs/restore-drill.json`: 2 tables and 1920 rows matched after restoring a backup into a scratch database.
 - The World Bank price series is monthly; a product whose material has no published price for the chosen month
   cannot be costed, and the app says so instead of guessing.
-- No staging deployment with its own database.
+- No staging deployment is live yet: the branch and the Vercel project exist and the deploy is scheduled.

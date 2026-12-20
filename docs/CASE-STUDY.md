@@ -58,7 +58,7 @@ clean claim: the file needs a new run before its numbers are worth quoting.
 ## What is deliberately not there
 
 No demand model and no forecast of volume: the user supplies planned volume, and the app says what it implies.
-No database restore drill recorded. No staging deployment with its own database.
+A restore drill runs (scripts/restore-drill.py) and its report is committed at `docs/restore-drill.json`: 2 tables and 1920 rows matched after restoring a backup into a scratch database. Staging is not live yet: the branch and the Vercel project exist and the deploy is scheduled.
 
 ---
 
