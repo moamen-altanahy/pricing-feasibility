@@ -69,5 +69,6 @@
   "media": {
     "caseStudy": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/CASE-STUDY.md",
     "video": "https://github.com/moamen-altanahy/pricing-feasibility/raw/main/docs/walkthrough-video.mp4"
-  }
+  },
+  "numbersUrl": "https://raw.githubusercontent.com/moamen-altanahy/pricing-feasibility/main/status.json"
 }
