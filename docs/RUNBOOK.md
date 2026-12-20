@@ -1,48 +1,69 @@
-# Runbook — Product Pricing and Feasibility Study
+# Runbook — Pricing and feasibility
 
-## Run it locally
+## 1. Check the service
+
+```bash
+curl -s https://pricing-feasibility.vercel.app/api/health | jq .
+curl -s https://pricing-feasibility.vercel.app/api/recipes | jq '.products | length'
+```
+
+`/api/health` checks the database and answers 503 when it cannot reach it. `/api/recipes` lists the products and
+their bills of materials, which is the fastest way to see that the seed landed.
+
+## 2. Run it locally
 
 ```bash
 pip install -r requirements.txt
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+python -m app.seed                    # loads the recipes and the published price series
+uvicorn app.main:app --reload         # http://127.0.0.1:8000
 ```
 
-Then open http://127.0.0.1:8000/health — it answers `{"status":"ok"}` when the database is reachable.
+With `DATABASE_URL` set the same commands write to Postgres instead of SQLite.
 
-## Environment
+## 3. Environment
 
 | Variable | Meaning |
 | --- | --- |
-| `PORT` | Port the app listens on |
-| `DATABASE_URL` | Database connection string where the project uses a server |
-| `RATE_LIMIT` / `WRITE_LIMIT_PER_HOUR` | Per-client request budgets |
-| `GIT_COMMIT` | Commit shown on `/health`; CI sets it |
-| `APP_VERSION` | Version shown on `/health` |
+| `DATABASE_URL` | Postgres connection string; unset means SQLite |
+| `RATE_LIMIT` | writes per client in the rolling window |
+| `APP_VERSION` | reported on `/api/health` |
 
-## Tests
+## 4. Tests, the way CI runs them
 
 ```bash
-python -m pytest -q
-node scripts/load-test.mjs        # p95 against a running copy
+python -m app.seed
+pytest -q                             # logic, API and ops tests
+python tests/e2e_http.py              # end-to-end against a running app
+node scripts/load-test.mjs            # 200 requests; read the error count, not only the p95
+python status_report.py               # writes status.json from those outputs
 ```
 
-## Deploy
+## 5. Deploy
 
-Push to `main`; CI runs the suite, writes `status.json`, commits it back, and the host deploys that commit.
-Push to `staging` for the second deployment with its own data.
+Push to `main`; Vercel builds with the Python runtime and `DATABASE_URL` comes from the project settings. The
+status file is committed by CI.
 
-## Rollback
+## 6. Rollback
 
-Revert the bad commit on `main` and push. The host redeploys the previous commit; `status.json` follows it,
-so the status page always describes the code that is serving.
+Revert the commit and push; Vercel redeploys the previous build. Data lives in Postgres and `app/db.py` only
+creates tables, so a rollback does not touch it.
 
-## Restore from backup
+## 7. Data refresh
 
-Prices come from `data/cmo_prices.csv` seeded into SQLite on start; scenarios are rows in the same database. Restoring means copying the database file, or re-seeding the prices and losing only saved scenarios.
+The price series is the World Bank's monthly commodity data, loaded by the seed. A new month means re-running
+the seed; the cost history for a product then includes it.
 
-## When something looks wrong
+## 8. When something looks wrong
 
-1. `curl -s <url>/health` — 503 means a dependency is down; the body names which one.
-2. `<url>/status` — the numbers from the last CI run, including the run link.
-3. Grep the log for the request id the user reported: `requestId=<id>`.
-4. `curl -s <url>/api/errors/summary` — the last client-side errors with their request ids.
+1. `curl -s <base>/api/health | jq .` — the database check.
+2. `GET /api/recipes` — a missing product means the seed did not run.
+3. `GET /api/analyze?product=...&month=...` — the calculation, with the price each material was costed at.
+4. Take `X-Request-ID` from the header and grep the logs for it.
+5. Read the load block in `status.json` including its error count before believing its p95.
+
+| Symptom | Likely cause | What to do |
+| --- | --- | --- |
+| A material line is missing | no published price for that month | the app refuses to cost it at zero; choose another month or add the price |
+| Break-even looks impossible | fixed cost or margin set out of range | they are inputs; check them first |
+| Saved scenario numbers differ from the screen | the server recomputed with newer rules | expected: the stored row is the server's calculation |
+| Status page numbers contradict each other | the committed file came from a bad run | re-run the pipeline; the file is generated |

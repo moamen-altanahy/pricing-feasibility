@@ -1,42 +1,63 @@
-# Technical decisions — Product Pricing and Feasibility Study
+# Technical decisions — Pricing and feasibility
 
-Each decision below is the one the running deployment actually takes, with the reason and the cost.
+Format: what was chosen, what was rejected, why, and what it costs. The file that carries each decision is
+named so the reader can check it.
 
-## 1. Status numbers are generated files
+## D-001 — Prices come from a published series, not from a number typed in
 
-`status.json` is written by CI from the runner's own output and committed back with `[skip ci]`. A number
-typed into the page would be a claim; this is a measurement. The committed copy says `"generated": false`
-until a real run replaces it, so an unmeasured deployment is visible as one.
+**Chosen.** Material prices are the World Bank's monthly commodity prices; a line shows the price it was costed
+at.
+**Rejected.** A single price per material, or a user-entered price with no provenance.
+**Why.** A feasibility study is only as good as its cost inputs; a published monthly series can be checked, and
+the cost history over 60 months becomes possible.
+**Cost.** A material with no published price for a month cannot be costed, and the app has to say that instead
+of filling a zero.
 
-## 2. One operations surface for every project
+## D-002 — Margin to price, not price to margin
 
-`/health`, `/status`, `/status.json`, `/api/errors` and `/api/errors/summary` are the same shape in every
-project of the set, so a monitor, a load test and a reviewer only have to learn them once.
+**Chosen.** The user gives a target gross margin and the app derives the price from the unit cost.
+**Rejected.** Entering a price and reporting the resulting margin.
+**Why.** The question a small manufacturer asks is "what should I charge to keep 30%", not "what is my margin
+if I charge 45".
+**Cost.** A user who already has a market price has to invert the calculation mentally; the sensitivity view
+helps, but it is not the same.
 
-## 3. The access log is JSON lines on stdout
+## D-003 — A saved scenario stores the server's numbers
 
-One object per request with the request id, method, path, status and duration. Any collector reads it
-without a parser, and the request id matches the one the user sees in an error message.
+**Chosen.** `POST /api/scenarios` recomputes price and break-even on the server before storing, so the row holds
+the computed values.
+**Rejected.** Storing the client's numbers with the inputs.
+**Why.** A saved scenario is a record of a calculation; if the client computed it, the record can disagree with
+the app.
+**Cost.** The write does the work twice (once for the screen, once for the save), and a change to the rules
+means old scenarios were computed under the old rules, which the record cannot show.
 
-## 4. Error tracking is internal
+## D-004 — The verdict is derived, with its reason
 
-The browser posts uncaught errors to `POST /api/errors`; the row keeps the message, stack, url, user agent
-and request id. The summary endpoint reports the count and the last few. No third-party account is needed
-and none is assumed, so the tracking works on any host.
+**Chosen.** Feasible / thin / infeasible is computed from break-even against planned volume and from the
+headroom, and the reason is shown.
+**Rejected.** A score, or a verdict with no explanation.
+**Why.** A verdict that cannot be argued with is a verdict nobody uses; the reason is the useful part.
+**Cost.** Three inputs have to be set before the verdict means anything, and the thresholds are a judgement
+encoded in code.
 
-## 5. Rate limits are configuration
+## D-005 — One SQL dialect for Postgres and SQLite
 
-The limit and window come from the environment (`RATE_LIMIT`, `WRITE_LIMIT_PER_HOUR`), so the CI run can
-raise them and the login and write routes keep their own tighter budgets.
+**Chosen.** `app/db.py` runs the same `?`-placeholder statements on both engines.
+**Rejected.** A Postgres-only test setup.
+**Why.** The costing rules are what needs testing, and `pytest` should run with nothing installed.
+**Cost.** No engine-specific SQL, and each query is checked on both.
 
-## 6. The model is one function with tests at the boundaries
+## D-006 — Numbers on the status page come from the run
+
+**Chosen.** `status_report.py` writes `status.json` from the test, e2e and load outputs.
+**Rejected.** Numbers typed into the page.
+**Why.** A generated file exposes a broken run; a typed number hides it.
+**Cost.** The current file exposes one: 29 passed and 1 failed in the same run, and a load block with 200 errors
+in 200 requests. Until it is regenerated, the page overstates the project.
 
 ## Limits of the free tier
 
-- Scenarios are stored in the same database as the prices; on the free serverless host the SQLite path is ephemeral, so saved scenarios are a session convenience, not durable storage.
-
-## What is deliberately not here
-
-- No background worker, queue or cron that the hosting plan does not provide.
-- No claim of a global rate limit where the host runs several stateless instances.
-- No customer data, no real personal data and no shared credentials in the seed.
+- No restore drill recorded.
+- No staging deployment with its own database.
+- The load numbers in the committed status file come from a failing run.

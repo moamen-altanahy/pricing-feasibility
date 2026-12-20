@@ -1,49 +1,73 @@
-# Architecture — Product Pricing and Feasibility Study
+# Architecture — Product pricing and feasibility
 
-دراسة تسعير وجدوى منتج
+**What it is.** A costing and feasibility workbench for a small manufacturer. Pick a product and a month; the app
+prices its bill of materials from the World Bank's published commodity prices, adds labour, energy, packaging and
+overhead, sets a selling price from the margin you ask for, and answers three questions: how many units you must
+sell to break even, how far material prices can rise before the margin collapses, and whether the plan is
+feasible at all.
 
-## What it does
+**Live.** https://pricing-feasibility.vercel.app · **API docs.** https://pricing-feasibility.vercel.app/docs ·
+**Health.** https://pricing-feasibility.vercel.app/api/health ·
+**Code.** https://github.com/moamen-altanahy/pricing-feasibility
 
-Turns commodity cost series into a pricing decision: cost build-up, break-even, margin at each price point and a sensitivity table for the three inputs that move profit most.
+## Components
 
-## Shape
+| Layer | Technology | Why |
+| --- | --- | --- |
+| API | FastAPI on Python 3.11 (`app/main.py`) | one small surface, OpenAPI for free, next to the costing rules |
+| Costing rules | `app/logic.py`, no HTTP and no database | BOM cost, margin to price, break-even, headroom and sensitivity are pure functions |
+| Data | `app/db.py`: Postgres in production, SQLite in tests | the suite runs without a container |
+| Hardening | `app/hardening.py` and `app/portfolio_kit.py` | request id, headers, write budget, JSON logs, error sink, status page |
+| UI | server-rendered HTML from `app/ui.py`, Arabic RTL | one deploy unit, usable on a phone |
+| Hosting | Vercel Python runtime; Neon Postgres through `DATABASE_URL` | the repo is the deployment |
 
-- Runtime: Python 3.11, FastAPI, SQLite (Postgres when DATABASE_URL is set)
-- Entry points: api/index.py (Vercel function), app/main.py (API + page), app/logic.py (the model)
-- Data: Prices table seeded from the Egyptian CMO commodity price series; scenarios saved per session
-- Operations endpoints added by the production kit: `GET /health`, `GET /status`, `GET /status.json`,
-  `POST /api/errors`, `GET /api/errors/summary`.
+## The costing model
 
-## Request path
+```
+material cost per batch = Σ (quantity × published price for that month)
+batch cost              = materials + labour + energy + packaging + overhead
+price per unit          = unit cost / (1 - target gross margin)
+break-even units        = fixed cost per month / (price - variable cost per unit)
+headroom                = how far material prices rise before the margin falls to 10% at that price
+sensitivity             = cost and margin at -20% / 0 / +20% on every material price
+verdict                 = feasible / thin / infeasible, with the reason
+```
 
-1. A request arrives with (or is given) an `X-Request-ID`. Every response carries it back.
-2. Security headers are set once, in one place, before any route runs.
-3. Writes pass a per-client rate limit whose budget comes from the environment, so CI can raise it.
-4. The route validates its input, runs its query or transaction, and answers JSON.
-5. The access log writes one JSON object per line: timestamp, level, request id, method, path, status, duration.
-6. An unexpected failure answers a JSON error with the request id and logs the stack under the same id, so a
-   user's screenshot can be traced to one log line.
+Prices are the World Bank's published commodity prices for the chosen month; the cost history recomputes the
+batch for each of the last 60 months from that month's real prices.
+
+## Data model
+
+| Table | Carries |
+| --- | --- |
+| `recipes` | a product and its bill of materials (material, quantity per batch) |
+| `prices` | published commodity prices by material and month |
+| `scenarios` | a saved product, month and assumption set, with the price and break-even the server computed |
+| `audit_log` | every scenario written, with actor and request id |
+| `error_events` | browser and server errors with the request id |
+
+Invariants: a saved scenario stores the numbers the server computed, never the client's; a material without a
+published price for the month is reported as missing rather than costed at zero; the verdict follows from the
+computed break-even and headroom.
 
 ## Routes
 
-- `GET /api/prices`
-- `GET /api/months`
-- `POST /api/scenarios`
-- `GET /api/scenario/:id`
-- `GET /api/sensitivity`
+- `GET /` the app, `GET /api/health`, `GET /api/recipes`, `GET /api/analyze`, `GET /api/analyze.csv`
+- `GET /api/scenarios`, `POST /api/scenarios`, `DELETE /api/scenarios/{sid}`
+- `POST /api/errors`, `GET /api/errors/summary`, `GET /status`
 
-## Where the numbers on /status come from
+## Where the numbers on the status page come from
 
-`.github/workflows/ci.yml` runs the test suite with coverage, starts the app, runs the end-to-end checks and
-the load test, then `scripts/status-report.mjs` (or `status_report.py`) writes `status.json` from those
-outputs and commits it back with `[skip ci]`. The deployed app serves that file at `/status.json` and renders
-it at `/status`. No number on that page is typed by hand.
+CI runs the pipeline and API tests with coverage, runs `tests/e2e_http.py` against the started app, runs the
+load test, and `status_report.py` writes `status.json`. The committed file (run of 19 December 2026) records
+29 tests with 29 passed **and** 1 failed, and a load block of 200 requests with 200 errors. Neither can be
+quoted as a result: the file needs a clean run before its test count and its p95 mean anything.
 
-## Health
+## Known limits
 
-`/health` checks the dependencies the app cannot work without (the database, and the cache where there is
-one) and answers 200 when they respond, 503 when one does not. It never needs a login, so a monitor can call it.
-
-## Limits of the free tier
-
-See `docs/DECISIONS.md`, section "Limits of the free tier".
+- The status file contradicts itself (29 passed, 1 failed) and its load block records an error on every request;
+  the numbers are reported here as they are, not repaired by hand.
+- No database restore drill is recorded for this project.
+- The World Bank price series is monthly; a product whose material has no published price for the chosen month
+  cannot be costed, and the app says so instead of guessing.
+- No staging deployment with its own database.
