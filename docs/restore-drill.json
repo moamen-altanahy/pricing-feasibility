@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "source": "pricing-drill.db",
+  "startedAt": "2026-12-20T00:04:12Z",
+  "tables": {
+    "prices": 1920,
+    "scenarios": 0
+  },
+  "restored": {
+    "prices": 1920,
+    "scenarios": 0
+  },
+  "rows": 1920,
+  "summary": "backup and restore drill run 2026-12-20T00:04:12Z: 2 tables and 1920 rows in the live database, identical after restoring the backup into a scratch file",
+  "finishedAt": "2026-12-20T00:04:12Z"
+}

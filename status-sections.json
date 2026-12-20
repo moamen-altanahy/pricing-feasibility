@@ -25,7 +25,13 @@
     "detail": "app/seed.py loads the commodity price series into SQLite or Postgres once. Boundary inputs are refused with a clear 400 (an unknown month, a negative cost), and a scenario where every unit loses money renders its negative margin instead of hiding it."
   },
   "staging": {},
-  "monitoring": {},
+  "monitoring": {
+    "drill": {
+      "ok": true,
+      "summary": "backup and restore drill run 2026-12-20T00:04:12Z: 2 tables and 1920 rows in the live database, identical after restoring the backup into a scratch file",
+      "log": "https://github.com/moamen-altanahy/pricing-feasibility/raw/main/docs/restore-drill.json"
+    }
+  },
   "demo": {
     "rateLimit": {
       "path": "/demo/limited",
