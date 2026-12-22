@@ -9,8 +9,8 @@
     "api": "https://pricing-feasibility.vercel.app/docs"
   },
   "security": {
-    "audit": null,
-    "note": "Scenarios are saved per session; an audit row per change is pending.",
+    "audit": "/api/audit",
+    "note": "Every saved scenario writes an audit row with the request id; GET /api/audit is public and returns the newest rows with no scenario contents. Refused saves write nothing.",
     "rateLimit": "per client, from the environment (RATE_LIMIT / WRITE_LIMIT_PER_HOUR)",
     "evidence": [
       {
