@@ -3,9 +3,10 @@ import os
 import csv
 import io
 import uuid
+import json
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
@@ -189,8 +190,16 @@ def list_scenarios():
     return {"rows": rows}
 
 
+@app.get("/api/audit")
+def audit(limit: int = 25):
+    """The newest audit rows, public and free of scenario contents, so a stranger can check the claim."""
+    n = max(1, min(int(limit), 100))
+    rows = db().query("SELECT id, ts, action, request_id FROM audit ORDER BY id DESC LIMIT ?", (n,))
+    return {"count": len(rows), "rows": rows}
+
+
 @app.post("/api/scenarios")
-def save_scenario(s: Scenario):
+def save_scenario(s: Scenario, request: Request = None):
     name = s.name.strip()
     if not (1 <= len(name) <= 60):
         raise HTTPException(400, "name must be 1-60 characters")
@@ -211,6 +220,12 @@ def save_scenario(s: Scenario):
          int(r["breakeven_units"]) if r["breakeven_units"] is not None else None,
          round(r["headroom"], 2) if r["headroom"] is not None else None, r["verdict"],
          datetime.now(timezone.utc).isoformat(timespec="seconds")))
+    # One row per saved scenario, with the request id the response carries, so the audit log can be
+    # checked from outside rather than taken on trust.
+    db().execute("INSERT INTO audit (ts, action, request_id, detail) VALUES (?,?,?,?)",
+                 (datetime.now(timezone.utc).isoformat(timespec="seconds"), "POST /api/scenarios",
+                  getattr(request.state, "request_id", None) if request else None,
+                  json.dumps({"scenario": sid})))
     return {"saved": sid, "verdict": r["verdict"]}
 
 
