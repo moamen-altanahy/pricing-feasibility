@@ -107,3 +107,13 @@ def test_health_names_the_step_that_failed(client, monkeypatch):
     assert check["ok"] is False
     assert "schema step failed" in check["error"]
     assert "unable to open database file" in check["error"]
+def test_api_metrics_reports_latency_percentiles(client):
+    client.get('/api/health')
+    r = client.get('/api/metrics')
+    assert r.status_code == 200
+    body = r.json()
+    assert body['requests'] >= 1
+    assert isinstance(body['errors5xx'], int)
+    assert body['latencyMs']['p50'] is not None
+    assert body['latencyMs']['p95'] >= body['latencyMs']['p50']
+    assert 'per process' in body['note']
