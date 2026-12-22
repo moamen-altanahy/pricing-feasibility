@@ -79,6 +79,8 @@
     "Free tier only: there is no uptime SLA, and the first request after an idle period can take seconds while the function starts.",
     "The deployment quota is shared across all 22 projects and can be exhausted. On 21 December 2026 it was, and new builds were refused with no warning on the site.",
     "There is no staging deployment yet: the project exists and has never been deployed, so the staging row is Pending rather than done.",
-    "Data lives in a Neon free-tier Postgres, with its storage and monthly transfer limits."
+    "Data lives in a Neon free-tier Postgres, with its storage and monthly transfer limits.",
+    "The price data stops at December 2024 (2024M12). The analysis is computed from that month's figures, so every number on the page describes 2024, not today — the month is shown next to the numbers rather than assumed.",
+    "The interface is English only. There is no Arabic UI yet."
   ]
 }
