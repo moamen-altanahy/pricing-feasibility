@@ -89,3 +89,21 @@ def test_a_schema_failure_does_not_take_the_app_with_it(client, monkeypatch):
     r = client.get("/api/schema")
     assert r.status_code == 200
     assert r.json()["ok"] is False
+
+
+def test_health_names_the_step_that_failed(client, monkeypatch):
+    """A reader must learn which step failed, not only that something did."""
+    from app import main as app_main
+
+    def broken(_db):
+        raise RuntimeError("unable to open database file")
+
+    monkeypatch.setattr(app_main, "init_db", broken)
+    app_main._SCHEMA.update(ok=False, error=None, at=None)
+    r = client.get("/health")
+    assert r.status_code == 503
+    body = r.json()
+    check = body["checks"]["db"]
+    assert check["ok"] is False
+    assert "schema step failed" in check["error"]
+    assert "unable to open database file" in check["error"]

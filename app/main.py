@@ -25,8 +25,20 @@ app.add_middleware(GZipMiddleware, minimum_size=600)
 from ops import kit_fastapi as kit  # noqa: E402
 from app.demo_probe import rollback_probe  # noqa: E402
 
+def db_check():
+    """One check that names the step that failed, so /health says more than "something broke"."""
+    try:
+        ensure_schema()
+    except Exception as exc:  # noqa: BLE001 - the step and its reason are the useful part
+        raise RuntimeError("schema step failed: %s" % (str(exc)[:200],))
+    try:
+        db().query("SELECT COUNT(*) AS n FROM prices")
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError("query step failed: %s" % (str(exc)[:200],))
+
+
 kit.install(app, app_name="Product Pricing and Feasibility",
-            db_check=lambda: db().query("SELECT COUNT(*) AS n FROM prices"),
+            db_check=db_check,
             demo_txn=lambda: rollback_probe(db()))
 
 
