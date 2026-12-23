@@ -65,3 +65,27 @@ def test_write_budget_answers_429(client):
             'fixed_cost': 0, 'wage': 0, 'tariff': 0, 'packaging': 0}
     codes = [client.post('/api/scenarios', json=body).status_code for _ in range(21)]
     assert codes[-1] == 429
+
+
+def test_a_schema_failure_does_not_take_the_app_with_it(client, monkeypatch):
+    """A startup hook that raises used to answer 500 on every route, /health included.
+
+    The failure is remembered and reported instead, and the page that explains an outage keeps
+    working while the database is down.
+    """
+    from app import main as app_main
+
+    def broken(_db):
+        raise RuntimeError("database did not answer: connection refused")
+
+    monkeypatch.setattr(app_main, "init_db", broken)
+    app_main._SCHEMA.update(ok=False, error=None, at=None)
+    import pytest as _pytest
+    with _pytest.raises(RuntimeError):
+        app_main.ensure_schema()
+    state = app_main.schema_state()
+    assert state["ok"] is False
+    assert "connection refused" in state["error"]
+    r = client.get("/api/schema")
+    assert r.status_code == 200
+    assert r.json()["ok"] is False

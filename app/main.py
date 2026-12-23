@@ -34,9 +34,36 @@ def db():
     return Database()
 
 
+# The schema is created on first use, not in a startup hook. A startup hook that raises takes the
+# whole app with it: every route answers 500, including /health and /status.json, and the page that
+# should explain the outage is the first thing that stops working. Here a failure is remembered and
+# reported by /health, and the next request tries again.
+_SCHEMA = {"ok": False, "error": None, "at": None}
+
+
+def ensure_schema():
+    if _SCHEMA["ok"]:
+        return _SCHEMA
+    try:
+        init_db(db())
+        _SCHEMA.update(ok=True, error=None, at=datetime.now(timezone.utc).isoformat())
+    except Exception as exc:  # noqa: BLE001 - the reason is the useful part
+        _SCHEMA.update(ok=False, error=str(exc)[:300], at=datetime.now(timezone.utc).isoformat())
+        raise
+    return _SCHEMA
+
+
 @app.on_event("startup")
 def startup():
-    init_db(db())
+    try:
+        ensure_schema()
+    except Exception:  # noqa: BLE001 - never let the schema kill the process
+        pass
+
+
+@app.get("/api/schema")
+def schema_state():
+    return dict(_SCHEMA)
 
 
 @app.get("/", response_class=HTMLResponse)
