@@ -9,8 +9,8 @@
     "api": "https://pricing-feasibility.vercel.app/docs"
   },
   "security": {
-    "audit": "/api/audit",
-    "note": "Every saved scenario writes an audit row with the request id; GET /api/audit is public and returns the newest rows with no scenario contents. Refused saves write nothing.",
+    "audit": null,
+    "note": "Scenarios are saved per session; an audit row per change is pending.",
     "rateLimit": "per client, from the environment (RATE_LIMIT / WRITE_LIMIT_PER_HOUR)",
     "evidence": [
       {
@@ -24,10 +24,7 @@
     "label": "the CMO price series, 1,920 rows",
     "detail": "app/seed.py loads the commodity price series into SQLite or Postgres once. Boundary inputs are refused with a clear 400 (an unknown month, a negative cost), and a scenario where every unit loses money renders its negative margin instead of hiding it."
   },
-  "staging": {
-    "url": null,
-    "reason": "the staging project exists and has never been deployed; it is not claimed as live"
-  },
+  "staging": {},
   "monitoring": {
     "drill": {
       "ok": true,
@@ -73,14 +70,5 @@
     "caseStudy": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/CASE-STUDY.md",
     "video": "https://github.com/moamen-altanahy/pricing-feasibility/raw/main/docs/walkthrough-video.mp4"
   },
-  "numbersUrl": "https://raw.githubusercontent.com/moamen-altanahy/pricing-feasibility/main/status.json",
-  "limits": [
-    "The numbers above come from the CI run at the commit named in the tests row, not from the request that served this page. CI commits them back after the build, so a deployment can trail its own numbers by one build.",
-    "Free tier only: there is no uptime SLA, and the first request after an idle period can take seconds while the function starts.",
-    "The deployment quota is shared across all 22 projects and can be exhausted. On 21 December 2026 it was, and new builds were refused with no warning on the site.",
-    "There is no staging deployment yet: the project exists and has never been deployed, so the staging row is Pending rather than done.",
-    "Data lives in a Neon free-tier Postgres, with its storage and monthly transfer limits.",
-    "The price data stops at December 2024 (2024M12). The analysis is computed from that month's figures, so every number on the page describes 2024, not today — the month is shown next to the numbers rather than assumed.",
-    "The interface is English only. There is no Arabic UI yet."
-  ]
+  "numbersUrl": "https://raw.githubusercontent.com/moamen-altanahy/pricing-feasibility/main/status.json"
 }

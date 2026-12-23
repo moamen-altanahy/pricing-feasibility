@@ -71,10 +71,3 @@ quoted as a result: the file needs a clean run before its test count and its p95
 - The World Bank price series is monthly; a product whose material has no published price for the chosen month
   cannot be costed, and the app says so instead of guessing.
 - No staging deployment is live yet: the branch and the Vercel project exist and the deploy is scheduled.
-
-## Audit log (added 22 Dec 2026)
-
-Saving a scenario writes one row to `audit`: the action, the request id that the response carries, and
-the new scenario id — no prices, no names. `GET /api/audit` returns the newest rows and is public, so
-the Security row on the status page points at something a stranger can open. A refused save (bad
-margin, negative cost, validation) writes no row because nothing changed.

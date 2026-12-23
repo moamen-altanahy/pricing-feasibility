@@ -30,10 +30,6 @@ h3{font-size:15px;margin:0 0 8px}
 .verdict.thin{background:var(--warnbg);color:var(--warn);border:1px solid #f0dfae}
 .verdict.infeasible{background:var(--badbg);color:var(--bad);border:1px solid #f2c4c4}
 .verdict span{display:block;font-weight:400;font-size:13px;margin-top:4px}
-.stale-note{background:var(--badbg);color:var(--bad);border:1px solid #f2c4c4;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:13px}
-.stale-note[hidden]{display:none}
-input[aria-invalid="true"]{border-color:#d33;box-shadow:0 0 0 1px #d33}
-#result.stale .kpis,#result.stale .verdict{opacity:.55}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
 th{color:var(--muted);font-weight:600;font-size:12px}
@@ -67,23 +63,20 @@ svg.chart{width:100%;height:auto;display:block}
     <div class="grid">
       <div><label for="recipe">المنتج</label><select id="recipe"></select></div>
       <div><label for="month">شهر الأسعار</label><select id="month"></select></div>
-      <div><label for="margin">الهامش المستهدف %</label><input id="margin" type="text" min="0" max="90" step="1" value="25" lang="en" dir="ltr" inputmode="decimal"></div>
-      <div><label for="volume">الحجم المخطط شهرياً (وحدة)</label><input id="volume" type="text" min="1" step="1000" value="300000" lang="en" dir="ltr" inputmode="decimal"></div>
-      <div><label for="fixed">التكاليف الثابتة شهرياً ($)</label><input id="fixed" type="text" min="0" step="500" value="12000" lang="en" dir="ltr" inputmode="decimal"></div>
-      <div><label for="wage">أجر ساعة العمل ($)</label><input id="wage" type="text" min="0" step="0.1" value="3.5" lang="en" dir="ltr" inputmode="decimal"></div>
-      <div><label for="tariff">سعر الكهرباء ($/kWh)</label><input id="tariff" type="text" min="0" step="0.01" value="0.12" lang="en" dir="ltr" inputmode="decimal"></div>
-      <div><label for="packaging">التغليف للدفعة ($)</label><input id="packaging" type="text" min="0" step="1" value="8" lang="en" dir="ltr" inputmode="decimal"></div>
+      <div><label for="margin">الهامش المستهدف %</label><input id="margin" type="number" min="0" max="90" step="1" value="25"></div>
+      <div><label for="volume">الحجم المخطط شهرياً (وحدة)</label><input id="volume" type="number" min="1" step="1000" value="300000"></div>
+      <div><label for="fixed">التكاليف الثابتة شهرياً ($)</label><input id="fixed" type="number" min="0" step="500" value="12000"></div>
+      <div><label for="wage">أجر ساعة العمل ($)</label><input id="wage" type="number" min="0" step="0.1" value="3.5"></div>
+      <div><label for="tariff">سعر الكهرباء ($/kWh)</label><input id="tariff" type="number" min="0" step="0.01" value="0.12"></div>
+      <div><label for="packaging">التغليف للدفعة ($)</label><input id="packaging" type="number" min="0" step="1" value="8"></div>
     </div>
     <p class="muted" id="batch"></p>
     <p><button class="btn ghost" type="button" id="dl">تنزيل التقرير (CSV)</button></p>
   </div>
 
-  <div id="stale" class="stale-note" hidden></div>
-  <div id="result">
   <div id="verdict" class="verdict feasible"></div>
 
   <div class="kpis" id="kpis"></div>
-</div>
 
   <div class="card">
     <h2>تفصيل التكلفة</h2>
@@ -129,29 +122,6 @@ function fmt(n, d){ var v = (n === null || n === undefined) ? 0 : n; return Numb
 function money(n, d){ return '<span dir="ltr">$ ' + fmt(n, d === undefined ? 2 : d) + '</span>'; }
 function num(n, d){ return '<span dir="ltr">' + fmt(n, d === undefined ? 2 : d) + '</span>'; }
 function pct(n){ return '<span dir="ltr">' + fmt(n, 1) + '%</span>'; }
-// A phone keyboard set to Arabic sends ٣٠٠٠٠٠, which Number() reads as NaN. Fold the digits back
-// to ASCII before anything numeric looks at them.
-function digits(v){
-  return String(v === null || v === undefined ? '' : v)
-    .replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); })
-    .replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); })
-    .replace(/[\u066B]/g, '.').replace(/[\u066C]/g, '').replace(/[\u060C]/g, '');
-}
-function num0(v){ var n = Number(digits(v)); return isFinite(n) ? n : NaN; }
-function markStale(msg, id){
-  var n = el('stale');
-  n.textContent = msg;
-  n.hidden = false;
-  el('result').classList.add('stale');
-  el('dl').disabled = true;
-  if (id) el(id).setAttribute('aria-invalid', 'true');
-}
-function clearStale(){
-  el('stale').hidden = true;
-  el('result').classList.remove('stale');
-  el('dl').disabled = false;
-  ['margin','volume','fixed','wage','tariff','packaging'].forEach(function(k){ el(k).removeAttribute('aria-invalid'); });
-}
 function esc(s){ return String(s === null || s === undefined ? '' : s).replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
 function toast(m){ var t = document.querySelector('#toast div'); t.textContent = m; el('toast').classList.add('on'); setTimeout(function(){ el('toast').classList.remove('on'); }, 2400); }
 var VLABEL = {feasible:'قابلة للتنفيذ', thin:'هامش ضيق', infeasible:'غير مجدية'};
@@ -170,17 +140,8 @@ function query(){
 }
 
 async function load(){
-  var r;
-  try { r = await fetch('/api/analyze?' + query()); }
-  catch (e) { markStale('مش قادر أوصل للسيرفر — الأرقام المعروضة من آخر إدخال صحيح.'); return; }
-  var d = await r.json();
-  if (!r.ok || d.detail) {
-    // The numbers on screen belong to the last accepted input. Say so instead of leaving them
-    // looking like the answer to what was just typed.
-    markStale('الإدخال ده مرفوض (' + (d.detail || ('HTTP ' + r.status)) + '). الأرقام المعروضة من آخر إدخال صحيح.', badField());
-    return;
-  }
-  clearStale();
+  var d = await (await fetch('/api/analyze?' + query())).json();
+  if (d.detail) { toast('خطأ: ' + d.detail); return; }
   state.month = d.month;
   el('month').value = d.month;
   el('batch').textContent = 'الدفعة: ' + d.recipe.unit_ar + ' — ' + d.recipe.name_en;
@@ -279,22 +240,9 @@ function applyRecipe(rec){
   state.packaging = rec.packaging;
 }
 
-function badField(){
-  var bad = ['margin','volume','fixed','wage','tariff','packaging'].filter(function(k){
-    var v = el(k).value; return v !== '' && !isFinite(num0(v));
-  });
-  if (bad.length) return bad[0];
-  if (num0(el('volume').value) <= 0) return 'volume';
-  var m = num0(el('margin').value);
-  if (m < 0 || m >= 95) return 'margin';
-  return '';
-}
 function bind(id, key, cast){
   el(id).onchange = function(e){
-    var raw = e.target.value;
-    // Write the folded value back so the field and the number agree.
-    if (digits(raw) !== raw) e.target.value = digits(raw);
-    state[key] = cast ? cast(digits(raw)) : raw;
+    state[key] = cast ? cast(e.target.value) : e.target.value;
     load();
   };
 }

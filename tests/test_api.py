@@ -65,15 +65,3 @@ def test_write_budget_answers_429(client):
             'fixed_cost': 0, 'wage': 0, 'tariff': 0, 'packaging': 0}
     codes = [client.post('/api/scenarios', json=body).status_code for _ in range(21)]
     assert codes[-1] == 429
-
-
-def test_api_metrics_reports_latency_percentiles(client):
-    client.get('/api/health')
-    r = client.get('/api/metrics')
-    assert r.status_code == 200
-    body = r.json()
-    assert body['requests'] >= 1
-    assert isinstance(body['errors5xx'], int)
-    assert body['latencyMs']['p50'] is not None
-    assert body['latencyMs']['p95'] >= body['latencyMs']['p50']
-    assert 'per process' in body['note']

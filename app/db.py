@@ -58,13 +58,6 @@ class Database:
 
 
 SCHEMA = [
-    """CREATE TABLE IF NOT EXISTS audit (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        ts TEXT NOT NULL,
-        action TEXT NOT NULL,
-        request_id TEXT,
-        detail TEXT
-    )""",
     """CREATE TABLE IF NOT EXISTS prices (
         month TEXT NOT NULL,
         commodity TEXT NOT NULL,
