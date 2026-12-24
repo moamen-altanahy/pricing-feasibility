@@ -25,8 +25,8 @@
     "detail": "app/seed.py loads the commodity price series into SQLite or Postgres once. Boundary inputs are refused with a clear 400 (an unknown month, a negative cost), and a scenario where every unit loses money renders its negative margin instead of hiding it."
   },
   "staging": {
-    "url": null,
-    "reason": "the staging project exists and has never been deployed; it is not claimed as live"
+    "url": "https://pricing-feasibility-staging.vercel.app",
+    "reason": null
   },
   "monitoring": {
     "drill": {
