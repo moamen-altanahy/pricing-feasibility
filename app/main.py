@@ -1,12 +1,13 @@
 """Pricing and feasibility API."""
 import os
+import secrets
 import csv
 import io
 import uuid
 import json
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
@@ -230,8 +231,18 @@ def list_scenarios():
 
 
 @app.get("/api/audit")
-def audit(limit: int = 25):
-    """The newest audit rows, public and free of scenario contents, so a stranger can check the claim."""
+def audit(limit: int = 25, x_audit_key: str = Header(default="")):
+    """The newest audit rows, free of scenario contents.
+
+    Not public: the rows carry request ids and times of real changes. A caller presents AUDIT_KEY in
+    the x-audit-key header. With no key configured on the deployment it answers 503 rather than
+    quietly going public, and a wrong or missing key is 401.
+    """
+    key = os.environ.get("AUDIT_KEY", "")
+    if not key:
+        raise HTTPException(503, "the audit log is not exposed: AUDIT_KEY is not configured on this deployment")
+    if not secrets.compare_digest(x_audit_key, key):
+        raise HTTPException(401, "audit log requires the x-audit-key header")
     n = max(1, min(int(limit), 100))
     rows = db().query("SELECT id, ts, action, request_id FROM audit ORDER BY id DESC LIMIT ?", (n,))
     return {"count": len(rows), "rows": rows}

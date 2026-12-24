@@ -117,3 +117,15 @@ def test_api_metrics_reports_latency_percentiles(client):
     assert body['latencyMs']['p50'] is not None
     assert body['latencyMs']['p95'] >= body['latencyMs']['p50']
     assert 'per process' in body['note']
+
+
+def test_the_audit_log_is_not_public(client, monkeypatch):
+    """503 with no key configured, 401 with a wrong one, 200 with the right one."""
+    monkeypatch.delenv("AUDIT_KEY", raising=False)
+    assert client.get("/api/audit").status_code == 503
+    monkeypatch.setenv("AUDIT_KEY", "k-123")
+    assert client.get("/api/audit").status_code == 401
+    assert client.get("/api/audit", headers={"x-audit-key": "wrong"}).status_code == 401
+    r = client.get("/api/audit", headers={"x-audit-key": "k-123"})
+    assert r.status_code == 200
+    assert "rows" in r.json()
