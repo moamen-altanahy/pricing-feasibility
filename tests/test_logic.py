@@ -115,3 +115,15 @@ def test_api_serves_the_analysis_and_saves_a_scenario():
     assert len(rows) == 1 and rows[0]["name"] == "خط الأساس"
     assert c.delete("/api/scenarios/" + rows[0]["id"]).status_code == 204
     assert c.get("/api/scenarios").json()["rows"] == []
+
+
+def test_the_schema_uses_the_right_spelling_for_each_dialect():
+    """Postgres has no AUTOINCREMENT, and shipping the SQLite spelling killed the app at startup."""
+    from app.db import SCHEMA, _for_dialect
+
+    for statement in SCHEMA:
+        pg = _for_dialect(statement, True)
+        sq = _for_dialect(statement, False)
+        assert "AUTOINCREMENT" not in pg.upper(), pg
+        assert "AUTOINCREMENT" in sq.upper() or "AUTOINCREMENT" not in statement.upper(), sq
+    assert any("SERIAL PRIMARY KEY" in _for_dialect(s, True) for s in SCHEMA)

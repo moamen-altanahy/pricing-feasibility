@@ -96,6 +96,18 @@ SCHEMA = [
 ]
 
 
+def _for_dialect(statement, pg):
+    """The same schema in each dialect: SQLite spells an auto number AUTOINCREMENT, Postgres SERIAL.
+
+    The first version of this file shipped the SQLite spelling to a Postgres deployment, so creating
+    the schema raised 'syntax error at or near AUTOINCREMENT' on every cold start and the app died at
+    startup. Nothing else in the schema differs between the two.
+    """
+    if pg:
+        return statement.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+    return statement
+
+
 def init_db(db):
     for statement in SCHEMA:
-        db.execute(statement)
+        db.execute(_for_dialect(statement, getattr(db, "pg", False)))
