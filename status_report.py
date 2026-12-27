@@ -37,21 +37,35 @@ def junit_counts(path: str | None) -> tuple[int, int]:
     return tests - failures - skipped, failures
 
 
-def _tests_block(unit_passed, unit_failed, e2e_passed, e2e_failed):
+def browser_counts(path):
+    """The browser suite's own pytest summary: "5 passed in 7s" (or "4 passed, 1 failed")."""
+    if not Path(path).exists():
+        return 0, 0
+    import re as _re
+
+    text = Path(path).read_text()
+    passed = _re.search(r"(\d+) passed", text)
+    failed = _re.search(r"(\d+) failed", text)
+    return (int(passed.group(1)) if passed else 0, int(failed.group(1)) if failed else 0)
+
+
+def _tests_block(unit_passed, unit_failed, e2e_passed, e2e_failed, browser_passed=0, browser_failed=0):
     """The three numbers have to agree before they are published.
 
     A row reading "33 passed, 3 failed, out of 33" is a contradiction, and a reader is right to
     doubt it, so an impossible triple is held back and the page says why instead.
     """
-    total = unit_passed + unit_failed + e2e_passed + e2e_failed
-    passed = unit_passed + e2e_passed
-    failed = unit_failed + e2e_failed
+    total = unit_passed + unit_failed + e2e_passed + e2e_failed + browser_passed + browser_failed
+    passed = unit_passed + e2e_passed + browser_passed
+    failed = unit_failed + e2e_failed + browser_failed
     if unit_passed < 0 or passed + failed != total or failed > total - passed:
         return {"valid": False, "unit": unit_passed, "integration": 0, "e2e": e2e_passed,
+                "browser": browser_passed,
                 "total": None, "passed": None, "failed": None,
                 "reason": (f"the runner's own counts disagree: {passed} passed plus {failed} failed "
                            f"against a total of {total}, so this row is held back rather than published")}
     return {"valid": True, "unit": unit_passed, "integration": 0, "e2e": e2e_passed,
+            "browser": browser_passed,
             "total": total, "passed": passed, "failed": failed}
 
 
@@ -80,6 +94,7 @@ def main() -> None:
     parser.add_argument("--load", default="load-results.json")
     parser.add_argument("--audit", default="audit.json")
     parser.add_argument("--e2e", default="e2e.log")
+    parser.add_argument("--browser", default="browser.log")
     parser.add_argument("--whats-new", default="docs/whats-new.json")
     parser.add_argument("--out", default="status.json")
     args = parser.parse_args()
@@ -112,7 +127,7 @@ def main() -> None:
             else None
         ),
         "audit": summarize_audit(audit),
-        "tests": _tests_block(passed, failed, e2e_passed, e2e_failed),
+        "tests": _tests_block(passed, failed, e2e_passed, e2e_failed, *browser_counts(args.browser)),
         "coverage": {
             "statements": coverage.get("percent_covered", 0),
             "branches": coverage.get("percent_covered", 0),
