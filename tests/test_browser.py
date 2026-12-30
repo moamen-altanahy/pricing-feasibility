@@ -36,7 +36,8 @@ def test_the_sheet_renders_with_its_form(page):
     response = page.goto("/", wait_until="domcontentloaded")
     assert response is not None and response.status == 200
     page.wait_for_selector("h1", state="visible", timeout=20000)
-    assert "تسعير" in page.locator("h1").first.inner_text()
+    # The page opens in English; the Arabic heading is asserted in the Arabic mode test.
+    assert "Product pricing" in page.locator("h1").first.inner_text()
     page.wait_for_function("document.querySelectorAll('#recipe option').length > 0", timeout=20000)
     page.wait_for_function("document.querySelectorAll('#month option').length > 0", timeout=20000)
 

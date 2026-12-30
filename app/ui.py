@@ -1,9 +1,9 @@
 PAGE = """<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تسعير المنتج ودراسة الجدوى</title>
+<title>Product pricing and feasibility</title>
 <style>
 :root{--ink:#10201c;--muted:#5d6f6a;--bg:#f4f7f6;--card:#fff;--line:#dfe7e4;--brand:#0f6b57;--brand2:#0a4a3c;
 --ok:#1c7a4a;--okbg:#e7f5ec;--warn:#8a5a00;--warnbg:#fdf3dd;--bad:#a32222;--badbg:#fdeaea}
@@ -11,6 +11,9 @@ PAGE = """<!DOCTYPE html>
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6}
 header{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;padding:22px 16px 26px}
 header h1{margin:0;font-size:22px}
+.langbar{display:flex;justify-content:flex-end}
+#btn-lang{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
+#btn-lang:hover{background:rgba(255,255,255,.26)}
 header p{margin:8px 0 0;font-size:14px;opacity:.92}
 main{padding:14px 12px 40px;max-width:1080px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
@@ -36,6 +39,7 @@ input[aria-invalid="true"]{border-color:#d33;box-shadow:0 0 0 1px #d33}
 #result.stale .kpis,#result.stale .verdict{opacity:.55}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
+html[dir="ltr"] th,html[dir="ltr"] td{text-align:left}
 th{color:var(--muted);font-weight:600;font-size:12px}
 tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:none}
 .btn{display:inline-block;background:var(--brand);color:#fff;border:none;border-radius:10px;padding:11px 18px;font-size:15px;font-family:inherit;cursor:pointer}
@@ -59,6 +63,7 @@ svg.chart{width:100%;height:auto;display:block}
 </head>
 <body>
 <header>
+  <div class="langbar"><button id="btn-lang" type="button" aria-label="Switch the interface language">العربية</button></div>
   <h1>تسعير المنتج ودراسة الجدوى</h1>
   <p>تكلفة كل منتج من أسعار السلع العالمية المنشورة، ثم السعر الذي يحقق الهامش، وحجم التعادل، وحكم على الجدوى.</p>
 </header>
@@ -321,6 +326,86 @@ el('save').onclick = async function(){
   else { var e2 = await res.json(); toast('خطأ: ' + (e2.detail || 'لم يُحفظ')); }
 };
 boot();
+</script>
+
+<script>
+/* English is the default; Arabic is one click away and is the original text of the page.
+   Whole phrases only, matched longest first, so a product name typed by a user is never rewritten.
+   The observer keeps it true for the figures the page renders after it loads. */
+(function(){
+  var EN = {"تسعير المنتج ودراسة الجدوى": "Product pricing and feasibility", "تكلفة كل منتج من أسعار السلع العالمية المنشورة، ثم السعر الذي يحقق الهامش، وحجم التعادل، وحكم على الجدوى.": "The cost of each product from published world commodity prices, then the price that delivers the margin, the break-even volume, and a verdict on feasibility.", "المنتج": "Product", "شهر الأسعار": "Price month", "الهامش المستهدف %": "Target margin %", "الحجم المخطط شهرياً (وحدة)": "Planned volume per month (units)", "التكاليف الثابتة شهرياً (": "Fixed costs per month (", "أجر ساعة العمل (": "Wage per hour (", "سعر الكهرباء (": "Electricity price (", "التغليف للدفعة (": "Packaging per batch (", "تنزيل التقرير (": "Download the report (", "تفصيل التكلفة": "Cost breakdown", "حساسية الهامش لتغير أسعار المدخلات": "Margin sensitivity to input price changes", "السعر ثابت كما حُسب، والتكلفة تتحرك مع أسعار المدخلات المنشورة.": "The price stays as calculated; the cost moves with published input prices.", "تكلفة الدفعة عبر 60 شهراً": "Batch cost over 60 months", "حفظ السيناريو": "Save the scenario", "اسم السيناريو": "Scenario name", "حفظ": "Save", "يُحفظ السعر والتكلفة وحجم التعادل كما حُسبت على الخادم، لا كما أرسلها المتصفح.": "The price, cost and break-even volume are saved as the server calculated them, not as the browser sent them.", "السيناريوهات المحفوظة": "Saved scenarios", "لا سيناريوهات محفوظة بعد.": "No saved scenarios yet.", "البيانات:": "Data:", "، أسعار شهرية 2015": ", monthly prices 2015", "إلى 2024": "to 2024", "، تُحدَّث في 2025-01-03.": ", updated on 2025-01-03.", "الكميات في الوصفة لكل 1": "Quantities in the recipe per 1", "وحدة، والتكلفة": "unit, and the cost", "الكمية": "Quantity", "السعر المنشور": "Published price", "العمل": "Labour", "الطاقة": "Energy", "التغليف": "Packaging", "مصاريف غير مباشرة. الهامش": "overhead. The margin", "السعر": "Price", "التكلفة)": "cost)", "السعر.": "the price.", "٣٠٠٠٠٠": "300000", "قابلة للتنفيذ": "Feasible", "هامش ضيق": "Thin margin", "غير مجدية": "Not feasible", "مش قادر أوصل للسيرفر": "Cannot reach the server", "الأرقام المعروضة من آخر إدخال صحيح.": "The figures shown are from the last valid input.", "الإدخال ده مرفوض (": "This input is rejected (", "الدفعة:": "Batch:", "تكلفة الوحدة": "Unit cost", "سعر البيع للوحدة": "Selling price per unit", "بهامش": "at a margin of", "سعر الدفعة": "Batch price", "لكل": "for every", "حجم التعادل شهرياً": "Break-even volume per month", "المخطط:": "planned:", "الربح الشهري": "Monthly profit", "بعد التكاليف الثابتة": "after fixed costs", "متسع السعر": "Price headroom", "قبل أن يهبط الهامش إلى 10%": "before the margin falls to 10%", "المدخل": "Input", "ساعة": "hour", "مصاريف غير مباشرة": "overhead", "إجمالي الدفعة": "Batch total", "تغير أسعار المدخلات": "Input price change", "تكلفة الدفعة": "Batch cost", "الهامش عند السعر الحالي": "Margin at the current price", "لا بيانات كافية.": "Not enough data.", "من": "From", "إلى": "To", "أدنى": "lowest", "وأعلى": "and highest", "للدفعة.": "for the batch.", "سعر الوحدة": "Unit price", "تعادل": "break-even", "حذف": "Delete", "تم الحذف": "Deleted", "اكتب اسم السيناريو": "Enter the scenario name", "تم الحفظ": "Saved", "خطأ:": "Error:", "لم يُحفظ": "not saved", "التكلفة": "Cost"};
+  // Longest phrase first, plain substring replacement: no regex is built from the dictionary, so a
+  // phrase can never turn into a broken pattern on the way through the Python string.
+  var KEYS = Object.keys(EN).sort(function(a,b){ return b.length - a.length; });
+  function tr(s){
+    for (var i = 0; i < KEYS.length; i++) {
+      if (s.indexOf(KEYS[i]) !== -1) s = s.split(KEYS[i]).join(EN[KEYS[i]]);
+    }
+    return s;
+  }
+  var q = new URLSearchParams(location.search).get("lang");
+  var c = (document.cookie.match(/(?:^|; )pricing_lang=([^;]*)/) || [])[1];
+  var LANG = ((q || c || "en").toLowerCase() === "ar") ? "ar" : "en";
+  if (q) document.cookie = "pricing_lang=" + LANG + ";path=/;max-age=31536000;samesite=lax";
+
+  var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+  function digits(s){ return LANG === "ar" ? s.replace(/[0-9]/g, function(d){ return AR_DIGITS[+d]; }).replace(/\./g, "٫") : s; }
+  function skip(node){
+    var el = node.parentElement;
+    return !el || el.closest("script,style,input,textarea,select,[data-raw]");
+  }
+  function translateText(node){
+    var t = node.nodeValue;
+    if (!t || !t.trim()) return;
+    if (LANG === "en") {
+      var next = tr(t);
+      if (next !== t) node.nodeValue = next;
+    }
+  }
+  function translateAttr(el, name){
+    var v = el.getAttribute(name);
+    if (!v || !v.trim()) return;
+    if (LANG === "en") { var next = tr(v); if (next !== v) el.setAttribute(name, next); }
+  }
+  function walk(root){
+    if (root.nodeType === 3) { if (!skip(root)) translateText(root); return; }
+    if (root.nodeType !== 1) return;
+    if (root.closest && root.closest("script,style,input,textarea,select")) return;
+    for (var i = 0; i < root.childNodes.length; i++) walk(root.childNodes[i]);
+    if (root.hasAttribute("placeholder")) translateAttr(root, "placeholder");
+    if (root.hasAttribute("title")) translateAttr(root, "title");
+    if (root.hasAttribute("aria-label")) translateAttr(root, "aria-label");
+  }
+  function apply(){
+    walk(document.body);
+    if (LANG === "ar") {
+      // Arabic counts in Arabic-Indic digits, and the figure cells are marked so a second pass
+      // cannot convert them twice.
+      var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+      while ((n = w.nextNode())) {
+        if (!n.nodeValue || !/[0-9]/.test(n.nodeValue) || skip(n)) continue;
+        if (n.parentElement && n.parentElement.hasAttribute("data-digits")) continue;
+        n.nodeValue = digits(n.nodeValue);
+        if (n.parentElement) n.parentElement.setAttribute("data-digits", "1");
+      }
+    }
+  }
+  function lang(){
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+    var b = document.getElementById("btn-lang");
+    if (b) b.textContent = LANG === "ar" ? "English" : "العربية";
+    apply();
+  }
+  var b = document.getElementById("btn-lang");
+  if (b) b.onclick = function(){
+    var next = LANG === "ar" ? "en" : "ar";
+    document.cookie = "pricing_lang=" + next + ";path=/;max-age=31536000;samesite=lax";
+    location.href = location.pathname + "?lang=" + next;
+  };
+  lang();
+  new MutationObserver(function(){ apply(); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
 </script>
 </body>
 </html>
