@@ -1,5 +1,6 @@
 """Pricing and feasibility API."""
 import os
+import time
 import secrets
 import csv
 import io
@@ -94,20 +95,37 @@ def health():
             "first_month": row["first_month"], "last_month": row["last_month"]}
 
 
+# The published price table is a fixed dataset (a handful of commodities over 120 months), and
+# reading all of it to draw one page is what put the project over its transfer allowance. It is
+# read once per process and reused for a few minutes; a month's prices and the month list are
+# derived from the same rows, so a page load costs no query at all once the cache is warm.
+_PRICES = {"at": 0.0, "rows": None}
+_PRICES_TTL_SECONDS = 300
+
+
+def all_prices():
+    """Every published price, cached per process: one read per TTL instead of one per request."""
+    fresh = _PRICES["rows"] is not None and (time.monotonic() - _PRICES["at"]) < _PRICES_TTL_SECONDS
+    if not fresh:
+        _PRICES["rows"] = db().query("SELECT month, commodity, price FROM prices ORDER BY month")
+        _PRICES["at"] = time.monotonic()
+    return _PRICES["rows"]
+
+
 def prices_for(month):
-    rows = db().query("SELECT commodity, price FROM prices WHERE month = ?", (month,))
+    rows = [r for r in all_prices() if r["month"] == month]
     if not rows:
         raise HTTPException(404, "no prices for that month")
     return {r["commodity"]: float(r["price"]) for r in rows}
 
 
 def months():
-    return [r["month"] for r in db().query("SELECT DISTINCT month FROM prices ORDER BY month")]
+    return sorted({r["month"] for r in all_prices()})
 
 
 def history(recipe, n=60, **kw):
     """Cost per batch for the last n months, recomputed from the published prices."""
-    rows = db().query("SELECT month, commodity, price FROM prices ORDER BY month")
+    rows = all_prices()
     by_month = {}
     for r in rows:
         by_month.setdefault(r["month"], {})[r["commodity"]] = float(r["price"])

@@ -129,3 +129,35 @@ def test_the_audit_log_is_not_public(client, monkeypatch):
     r = client.get("/api/audit", headers={"x-audit-key": "k-123"})
     assert r.status_code == 200
     assert "rows" in r.json()
+
+
+def test_the_price_table_is_read_once_for_many_page_loads(client, monkeypatch):
+    """The fixed price dataset is the transfer bill: a page load must not re-read all of it.
+
+    /api/analyze asks for the month list, a month's prices and a recipe history on every load,
+    and the history query used to read every row in the table. With the cache warm those calls
+    cost one read of the price table in total, not one per request.
+    """
+    app_main._PRICES["rows"] = None
+    app_main._PRICES["at"] = 0.0
+    reads = {"n": 0}
+    real_db = app_main.db
+
+    class Counting:
+        def __init__(self, con):
+            self._con = con
+
+        def query(self, sql, params=()):
+            if "FROM prices" in sql:
+                reads["n"] += 1
+            return self._con.query(sql, params)
+
+    monkeypatch.setattr(app_main, "db", lambda: Counting(real_db()))
+
+    first = client.get("/api/analyze?recipe=can&month=2024M12")
+    assert first.status_code == 200
+    after_first = reads["n"]
+    assert after_first >= 1, "the first request must fill the cache"
+    for _ in range(5):
+        assert client.get("/api/analyze?recipe=can&month=2024M12").status_code == 200
+    assert reads["n"] == after_first, f"the price table was read {reads['n'] - after_first} more times"
