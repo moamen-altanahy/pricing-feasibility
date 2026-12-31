@@ -3,6 +3,7 @@ PAGE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Ctext x='16' y='22' font-size='17' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
 <title>Product pricing and feasibility</title>
 <style>
 :root{--ink:#10201c;--muted:#5d6f6a;--bg:#f4f7f6;--card:#fff;--line:#dfe7e4;--brand:#0f6b57;--brand2:#0a4a3c;
