@@ -1,0 +1,105 @@
+{
+  "slug": "pricing-feasibility",
+  "title": {
+    "en": "Commodity prices: 120 months, 16 commodities",
+    "ar": "أسعار الخامات: 120 شهر و16 خامة"
+  },
+  "sub": {
+    "en": "Monthly prices from the dataset, joined to the commodity dimension, with the unit each price is quoted in.",
+    "ar": "أسعار شهرية من الداتاسِت، متوصّلة بجدول الخامات، ومع كل سعر الوحدة اللي بيتسعّر بيها."
+  },
+  "fact": "fact_price.csv",
+  "measure": "price",
+  "measure_label": {
+    "en": "price",
+    "ar": "السعر"
+  },
+  "date_key": "date_key",
+  "series_label": {
+    "en": "prices by month",
+    "ar": "الأسعار بالشهر"
+  },
+  "bars": {
+    "dim": "commodity",
+    "value": "price",
+    "top": 8
+  },
+  "bars_label": {
+    "en": "price by commodity",
+    "ar": "السعر بالخامة"
+  },
+  "slices": {
+    "col": "unit",
+    "value": "price"
+  },
+  "slices_label": {
+    "en": "by unit",
+    "ar": "حسب الوحدة"
+  },
+  "kpis": [
+    {
+      "kind": "count",
+      "of": "commodity",
+      "label": {
+        "en": "commodities",
+        "ar": "خامة"
+      }
+    },
+    {
+      "kind": "count",
+      "of": null,
+      "label": {
+        "en": "monthly prices",
+        "ar": "سعر شهري"
+      }
+    },
+    {
+      "kind": "mean",
+      "col": "price",
+      "label": {
+        "en": "average price",
+        "ar": "متوسط السعر"
+      }
+    },
+    {
+      "kind": "count",
+      "of": "date_key",
+      "label": {
+        "en": "months",
+        "ar": "شهر"
+      }
+    }
+  ],
+  "table": {
+    "cols": [
+      "date_key",
+      "commodity",
+      "price",
+      "unit"
+    ],
+    "sort": "price",
+    "n": 8
+  },
+  "labels": {
+    "date_key": {
+      "en": "month",
+      "ar": "الشهر"
+    },
+    "commodity": {
+      "en": "commodity",
+      "ar": "الخامة"
+    },
+    "price": {
+      "en": "price",
+      "ar": "السعر"
+    },
+    "unit": {
+      "en": "unit",
+      "ar": "الوحدة"
+    }
+  },
+  "foot": {
+    "en": "",
+    "ar": ""
+  }
+}
