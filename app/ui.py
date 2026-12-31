@@ -380,10 +380,17 @@ boot();
   // made the second pass skip every other text node under the same parent, and left the figures
   // the page writes after load - the month axis, the result tables - in Western digits.
   var converted = new WeakSet();
+  // The month and product lists are <select> options, which the translation pass skips on purpose
+  // (a select's text is data). Digits are different: Arabic mode shows Arabic-Indic figures
+  // everywhere, options included, so the digit pass skips only what is not text at all.
+  function skipDigits(node){
+    var el = node.parentElement;
+    return !el || el.closest("script,style,input,textarea,[data-raw]");
+  }
   function toArabicDigits(root){
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
     while ((n = w.nextNode())) {
-      if (!n.nodeValue || !/[0-9]/.test(n.nodeValue) || skip(n) || converted.has(n)) continue;
+      if (!n.nodeValue || !/[0-9]/.test(n.nodeValue) || skipDigits(n) || converted.has(n)) continue;
       n.nodeValue = digits(n.nodeValue);
       converted.add(n);
     }
@@ -400,7 +407,7 @@ boot();
       var added = records[i].addedNodes;
       for (var j = 0; j < added.length; j++) {
         if (added[j].nodeType === 1) toArabicDigits(added[j]);
-        else if (added[j].nodeType === 3 && !skip(added[j]) && !converted.has(added[j])) {
+        else if (added[j].nodeType === 3 && !skipDigits(added[j]) && !converted.has(added[j])) {
           added[j].nodeValue = digits(added[j].nodeValue);
           converted.add(added[j]);
         }
