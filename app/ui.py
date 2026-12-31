@@ -376,20 +376,38 @@ boot();
     if (root.hasAttribute("title")) translateAttr(root, "title");
     if (root.hasAttribute("aria-label")) translateAttr(root, "aria-label");
   }
-  function apply(){
-    walk(document.body);
-    if (LANG === "ar") {
-      // Arabic counts in Arabic-Indic digits, and the figure cells are marked so a second pass
-      // cannot convert them twice.
-      var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
-      while ((n = w.nextNode())) {
-        if (!n.nodeValue || !/[0-9]/.test(n.nodeValue) || skip(n)) continue;
-        if (n.parentElement && n.parentElement.hasAttribute("data-digits")) continue;
-        n.nodeValue = digits(n.nodeValue);
-        if (n.parentElement) n.parentElement.setAttribute("data-digits", "1");
-      }
+  // A text node is converted once, and remembered by the node itself: marking its parent element
+  // made the second pass skip every other text node under the same parent, and left the figures
+  // the page writes after load - the month axis, the result tables - in Western digits.
+  var converted = new WeakSet();
+  function toArabicDigits(root){
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      if (!n.nodeValue || !/[0-9]/.test(n.nodeValue) || skip(n) || converted.has(n)) continue;
+      n.nodeValue = digits(n.nodeValue);
+      converted.add(n);
     }
   }
+  function apply(){
+    walk(document.body);
+    if (LANG === "ar") toArabicDigits(document.body);
+  }
+  // The page builds its results after load, so the pass has to follow what it writes. Without this
+  // the first screen was right and everything computed afterwards stayed Western.
+  var observer = new MutationObserver(function(records){
+    if (LANG !== "ar") return;
+    for (var i = 0; i < records.length; i++) {
+      var added = records[i].addedNodes;
+      for (var j = 0; j < added.length; j++) {
+        if (added[j].nodeType === 1) toArabicDigits(added[j]);
+        else if (added[j].nodeType === 3 && !skip(added[j]) && !converted.has(added[j])) {
+          added[j].nodeValue = digits(added[j].nodeValue);
+          converted.add(added[j]);
+        }
+      }
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
   function lang(){
     document.documentElement.lang = LANG;
     document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
