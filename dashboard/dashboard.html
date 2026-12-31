@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Commodity prices: 120 months, 16 commodities</title>
+<meta name="description" content="A dashboard built from this project's own database export.">
+<style>
+  :root{
+    --bg:#001419; --panel:#001c22; --panel2:#03292b; --card:#0b2f30;
+    --line:rgba(54,155,131,.26); --ink:#f4fbf9; --muted:#93a8a2;
+    --gold:#eccf75; --teal:#369b83; --teal2:#43c2a8; --orange:#f47c2d; --red:#e2725b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:
+      radial-gradient(900px 520px at 10% 6%, rgba(0,52,55,.85), transparent 62%),
+      radial-gradient(800px 520px at 94% 92%, rgba(0,44,47,.6), transparent 60%), var(--bg);
+    color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,-apple-system,sans-serif;
+    font-variant-numeric:tabular-nums;min-height:100vh}
+  .wrap{max-width:1280px;margin:0 auto;padding:22px 18px 34px}
+  header{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+  .mark{font-weight:800;letter-spacing:.14em;font-size:12px;color:var(--gold);text-transform:uppercase}
+  h1{font-size:clamp(20px,2.6vw,29px);margin:4px 0 4px;letter-spacing:-.3px}
+  .sub{color:var(--muted);font-size:13px;max-width:62ch;line-height:1.5}
+  .btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;
+    padding:8px 13px;font:inherit;font-size:13px;cursor:pointer;transition:.18s}
+  .btn:hover{border-color:var(--gold);color:var(--gold)}
+  .grid{display:grid;gap:14px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}
+  .kpi{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:14px;padding:13px 15px;opacity:0;transform:translateY(8px);animation:in .5s forwards}
+  .kpi b{display:block;font-size:clamp(19px,2.4vw,26px);letter-spacing:-.5px;color:var(--gold)}
+  .kpi span{display:block;font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.35}
+  @keyframes in{to{opacity:1;transform:none}}
+  .two{grid-template-columns:1.45fr 1fr}
+  .one{grid-template-columns:1fr}
+  @media(max-width:900px){.two{grid-template-columns:1fr}}
+  .card{background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:16px;padding:15px 16px 18px}
+  .card h2{font-size:13px;margin:0 0 12px;color:var(--ink);font-weight:700;letter-spacing:.02em}
+  .card h2 em{font-style:normal;color:var(--muted);font-weight:500;font-size:11.5px;margin-inline-start:8px}
+  .bars{display:grid;gap:9px}
+  .bar{display:grid;grid-template-columns:minmax(84px,28%) 1fr auto;gap:10px;align-items:center;font-size:12.5px}
+  .bar .nm{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar .track,.bar .fill{display:block}
+  .bar .track{height:11px;background:rgba(255,255,255,.035);border-radius:6px;overflow:hidden}
+  .bar .fill{height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--teal),var(--teal2));
+    transition:width .9s cubic-bezier(.22,.9,.24,1)}
+  .bar .val{color:var(--ink);font-weight:600}
+  .line{width:100%;height:210px;display:block}
+  .line path.p{fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round;
+    stroke-dasharray:2400;stroke-dashoffset:2400;animation:draw 1.5s .15s forwards}
+  .line path.a{fill:url(#g);opacity:0;animation:fade .9s .5s forwards}
+  .line circle{fill:var(--gold);opacity:0;animation:fade .5s forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  @keyframes fade{to{opacity:1}}
+  .axis{display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px;margin-top:6px}
+  .slice{display:flex;gap:10px;align-items:center;font-size:12.5px;margin-bottom:8px}
+  .dot{width:10px;height:10px;border-radius:3px;flex:none}
+  .slice .v{margin-inline-start:auto;font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:start;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  td{padding:7px 8px;border-bottom:1px solid rgba(54,155,131,.12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+  tbody tr{opacity:0;animation:in .45s forwards}
+  footer{margin-top:18px;color:var(--muted);font-size:11.5px;line-height:1.6}
+  footer a{color:var(--teal2)}
+  html[dir=rtl] .bar .fill{background:linear-gradient(270deg,var(--teal),var(--teal2))}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="mark" id="mark">Dashboard</div>
+      <h1 id="title"></h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <button class="btn" id="lang" type="button">العربية</button>
+  </header>
+
+  <div class="grid kpis" id="kpis"></div>
+
+  <div class="grid two" id="two" style="margin-bottom:14px">
+    <section class="card" id="c-series">
+      <h2 id="h-series"></h2>
+      <svg class="line" id="line" viewBox="0 0 640 210" preserveAspectRatio="none"></svg>
+      <div class="axis" id="axis"></div>
+    </section>
+    <section class="card" id="c-slices">
+      <h2 id="h-slices"></h2>
+      <div id="slices"></div>
+    </section>
+  </div>
+
+  <div class="grid one" style="margin-bottom:14px">
+    <section class="card">
+      <h2 id="h-bars"></h2>
+      <div class="bars" id="bars"></div>
+    </section>
+  </div>
+
+  <div class="grid one">
+    <section class="card">
+      <h2 id="h-table"></h2>
+      <div style="overflow-x:auto"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+    </section>
+  </div>
+
+  <footer id="foot"></footer>
+</div>
+<script>
+var D = {"slug":"pricing-feasibility","title":{"en":"Commodity prices: 120 months, 16 commodities","ar":"أسعار الخامات: 120 شهر و16 خامة"},"sub":{"en":"Monthly prices from the dataset, joined to the commodity dimension, with the unit each price is quoted in.","ar":"أسعار شهرية من الداتاسِت، متوصّلة بجدول الخامات، ومع كل سعر الوحدة اللي بيتسعّر بيها."},"measure_label":{"en":"price","ar":"السعر"},"series":[{"k":"2015-01","v":28023.797499999997},{"k":"2015-02","v":27582.862500000003},{"k":"2015-03","v":26812.3335},{"k":"2015-04","v":26368.879600000007},{"k":"2015-05","v":27361.9471},{"k":"2015-06","v":25763.177200000006},{"k":"2015-07","v":23731.4773},{"k":"2015-08","v":21903.1931},{"k":"2015-09","v":21479.2022},{"k":"2015-10","v":21835.0769},{"k":"2015-11","v":20028.6022},{"k":"2015-12","v":19389.272100000006},{"k":"2016-01","v":18907.358700000004},{"k":"2016-02","v":19209.487199999996},{"k":"2016-03","v":20176.9566},{"k":"2016-04","v":20345.030300000002},{"k":"2016-05","v":19885.624399999997},{"k":"2016-06","v":20226.004},{"k":"2016-07","v":22059.189300000002},{"k":"2016-08","v":22214.5671},{"k":"2016-09","v":22143.8932},{"k":"2016-10","v":22352.329200000004},{"k":"2016-11","v":24466.476099999996},{"k":"2016-12","v":24702.4746},{"k":"2017-01","v":23991.819199999994},{"k":"2017-02","v":25074.7556},{"k":"2017-03","v":24452.896500000003},{"k":"2017-04","v":23464.5663},{"k":"2017-05","v":22785.7687},{"k":"2017-06","v":22629.733900000003},{"k":"2017-07","v":23823.041799999995},{"k":"2017-08","v":26101.033000000003},{"k":"2017-09","v":26815.1692},{"k":"2017-10","v":27488.9734},{"k":"2017-11","v":28059.432200000003},{"k":"2017-12","v":27486.997299999995},{"k":"2018-01","v":29592.110200000003},{"k":"2018-02","v":30346.997199999998},{"k":"2018-03","v":29368.708},{"k":"2018-04","v":30052.492000000002},{"k":"2018-05","v":30366.189700000003},{"k":"2018-06","v":31248.323100000005},{"k":"2018-07","v":28381.229799999997},{"k":"2018-08","v":27502.270200000003},{"k":"2018-09","v":26441.047700000006},{"k":"2018-10","v":26621.9378},{"k":"2018-11","v":25264.0745},{"k":"2018-12","v":24745.043299999998},{"k":"2019-01","v":25248.106100000005},{"k":"2019-02","v":27021.601599999998},{"k":"2019-03","v":27588.122},{"k":"2019-04","v":27298.752200000006},{"k":"2019-05","v":25735.128600000004},{"k":"2019-06","v":25464.4844},{"k":"2019-07","v":27092.026299999998},{"k":"2019-08","v":28869.553399999997},{"k":"2019-09","v":30901.421100000003},{"k":"2019-10","v":30516.1071},{"k":"2019-11","v":28688.8247},{"k":"2019-12","v":27376.648500000003},{"k":"2020-01","v":27178.674800000004},{"k":"2020-02","v":25555.0666},{"k":"2020-03","v":23645.7559},{"k":"2020-04","v":23207.423100000004},{"k":"2020-05","v":23747.146700000005},{"k":"2020-06","v":25175.77},{"k":"2020-07","v":26855.0934},{"k":"2020-08","v":28675.004999999997},{"k":"2020-09","v":29254.4412},{"k":"2020-10","v":29667.836100000004},{"k":"2020-11","v":31201.446200000002},{"k":"2020-12","v":33352.8778},{"k":"2021-01","v":34571.5078},{"k":"2021-02","v":36085.3278},{"k":"2021-03","v":34469.4901},{"k":"2021-04","v":35215.301199999994},{"k":"2021-05","v":37675.8876},{"k":"2021-06","v":37473.5827},{"k":"2021-07","v":38428.03009999999},{"k":"2021-08","v":38929.76449999999},{"k":"2021-09","v":39204.8997},{"k":"2021-10","v":40649.6581},{"k":"2021-11","v":40998.16269999999},{"k":"2021-12","v":40966.96629999999},{"k":"2022-01","v":44146.695100000004},{"k":"2022-02","v":46322.1065},{"k":"2022-03","v":57712.0592},{"k":"2022-04","v":57002.133},{"k":"2022-05","v":49715.270300000004},{"k":"2022-06","v":46195.3138},{"k":"2022-07","v":39120.62},{"k":"2022-08","v":40643.362499999996},{"k":"2022-09","v":40263.2641},{"k":"2022-10","v":39410.818199999994},{"k":"2022-11","v":43476.281999999985},{"k":"2022-12","v":47422.950300000004},{"k":"2023-01","v":47529.56159999999},{"k":"2023-02","v":45527.41170000001},{"k":"2023-03","v":41677.7543},{"k":"2023-04","v":42162.64699999999},{"k":"2023-05","v":39104.89049999999},{"k":"2023-06","v":38227.3238},{"k":"2023-07","v":38246.801},{"k":"2023-08","v":37461.129499999995},{"k":"2023-09","v":36827.092},{"k":"2023-10","v":34958.107599999996},{"k":"2023-11","v":34087.099},{"k":"2023-12","v":33463.2618},{"k":"2024-01","v":33127.554500000006},{"k":"2024-02","v":33158.2861},{"k":"2024-03","v":34817.8266},{"k":"2024-04","v":36934.5309},{"k":"2024-05","v":39316.515999999996},{"k":"2024-06","v":36472.85800000001},{"k":"2024-07","v":34834.9885},{"k":"2024-08","v":34206.3106},{"k":"2024-09","v":34556.528},{"k":"2024-10","v":36140.5574},{"k":"2024-11","v":34537.753},{"k":"2024-12","v":34116.898499999996}],"bars":[{"k":"Nickel","v":1863797.3599999999},{"k":"Copper","v":852406.26},{"k":"Zinc","v":318769.2500000001},{"k":"Aluminum","v":248353.08000000016},{"k":"Lead","v":247046.00999999998},{"k":"Palm oil","v":100776.9939},{"k":"Urea","v":39471.204999999994},{"k":"Wheat, US HRW","v":30513.314699999988}],"slices":[{"k":"($/mt)","v":3725193.5419000024},{"k":"($/dmtu)","v":11658.479999999998},{"k":"($/bbl)","v":7941.549000000002},{"k":"($/kg)","v":821.6384},{"k":"($/mmbtu)","v":369.0674999999998}],"kpis":[{"label":{"en":"commodities","ar":"خامة"},"value":16,"fmt":"num","hint":{"en":"","ar":""}},{"label":{"en":"monthly prices","ar":"سعر شهري"},"value":1920,"fmt":"num","hint":{"en":"","ar":""}},{"label":{"en":"average price","ar":"متوسط السعر"},"value":1951.0334775000015,"fmt":"num","hint":{"en":"","ar":""}},{"label":{"en":"months","ar":"شهر"},"value":120,"fmt":"num","hint":{"en":"","ar":""}}],"table":{"cols":[{"key":"date_key","label":{"en":"month","ar":"الشهر"}},{"key":"commodity","label":{"en":"commodity","ar":"الخامة"}},{"key":"price","label":{"en":"price","ar":"السعر"}},{"key":"unit","label":{"en":"unit","ar":"الوحدة"}}],"rows":[["2022M03","Nickel","33924.18","($/mt)"],["2022M04","Nickel","33132.74","($/mt)"],["2022M12","Nickel","28946.81","($/mt)"],["2023M01","Nickel","28194.61","($/mt)"],["2022M05","Nickel","28062.55","($/mt)"],["2023M02","Nickel","26727.95","($/mt)"],["2022M06","Nickel","25658.63","($/mt)"],["2022M11","Nickel","25562.7","($/mt)"]]},"bars_label":{"en":"price by commodity","ar":"السعر بالخامة"},"slices_label":{"en":"by unit","ar":"حسب الوحدة"},"series_label":{"en":"prices by month","ar":"الأسعار بالشهر"},"foot":{"en":"","ar":""},"counts":{"fact":1920,"dims":["dim_commodity","dim_date","dim_recipe"]}};
+var T = {
+  en: {mark:"Dashboard", series:"Over time", slices:"Where it comes from", bars:"Biggest contributors",
+       table:"The rows behind it", lang:"العربية",
+       foot:"Every figure on this page comes from the project's own database, exported to a star schema as CSV: " +
+            D.counts.fact.toLocaleString("en") + " fact rows and " + D.counts.dims.length + " dimension tables. " +
+            "No row on this page was written by hand."},
+  ar: {mark:"لوحة تحكم", series:"على مدار الفترة", slices:"من فين بتيجي", bars:"أكبر المساهمين",
+       table:"الصفوف اللي ورا الأرقام", lang:"English",
+       foot:"كل رقم في الصفحة دي جاي من داتابيز المشروع نفسها، متصدّر كـstar schema في صورة CSV: " +
+            D.counts.fact.toLocaleString("en") + " صف في الجدول الرئيسي و" + D.counts.dims.length + " جدول أبعاد. " +
+            "مفيش صف واحد في الصفحة مكتوب بإيد."}
+};
+var lang = "en";
+try { var s = localStorage.getItem("dash_lang"); if (s === "ar" || s === "en") lang = s; } catch (e) {}
+var COLOURS = ["#43c2a8","#eccf75","#f47c2d","#369b83","#e2725b","#8fb3ff","#c9a0ff","#7fe3c8"];
+
+function ar(n){ return String(n).replace(/[0-9]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
+function nf(v){
+  var a = Math.abs(v), out;
+  if (a >= 1000) out = Math.round(v).toLocaleString("en");
+  else if (a >= 100) out = (Math.round(v * 10) / 10).toString();
+  else out = (Math.round(v * 100) / 100).toString();
+  return lang === "ar" ? ar(out) : out;
+}
+function cell(v){
+  var s = String(v == null ? "" : v);
+  if (/^-?[0-9]+\.[0-9]+$/.test(s)) {
+    var d = parseFloat(s).toLocaleString("en", {minimumFractionDigits:2, maximumFractionDigits:2});
+    return lang === "ar" ? ar(d) : d;
+  }
+  if (/^-?[0-9]+$/.test(s)) return nf(parseFloat(s));
+  if (/^[0-9-]{4,}$/.test(s) && lang === "ar") return ar(s);
+  return s;
+}
+function pick(o){ return (o && (o[lang] || o.en)) || ""; }
+
+function kpis(){
+  var box = document.getElementById("kpis"); box.innerHTML = "";
+  D.kpis.forEach(function(k, i){
+    var d = document.createElement("div"); d.className = "kpi";
+    d.style.animationDelay = (i * 70) + "ms";
+    var b = document.createElement("b"); b.textContent = k.fmt === "pct" ? nf(k.value) + "%" : nf(k.value);
+    var s = document.createElement("span"); s.textContent = pick(k.label) + (pick(k.hint) ? " · " + pick(k.hint) : "");
+    d.appendChild(b); d.appendChild(s); box.appendChild(d);
+  });
+}
+
+function series(){
+  var svg = document.getElementById("line"), ax = document.getElementById("axis");
+  svg.innerHTML = ""; ax.innerHTML = "";
+  if (!D.series.length) { document.getElementById("h-series").textContent = ""; return; }
+  var vals = D.series.map(function(p){ return p.v; });
+  var max = Math.max.apply(null, vals), min = 0, n = D.series.length;
+  var W = 640, H = 210, pad = 10;
+  function X(i){ return n === 1 ? W / 2 : pad + i * (W - pad * 2) / (n - 1); }
+  function Y(v){ return H - pad - (v - min) / (max - min || 1) * (H - pad * 2); }
+  var pts = D.series.map(function(p, i){ return X(i) + "," + Y(p.v); });
+  var defs = '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#eccf75" stop-opacity=".32"/><stop offset="1" stop-color="#eccf75" stop-opacity="0"/></linearGradient></defs>';
+  var area = defs + '<path class="a" d="M' + pts.join(" L") + " L" + X(n - 1) + "," + H + " L" + X(0) + "," + H + ' Z"/>';
+  var path = '<path class="p" d="M' + pts.join(" L") + '"/>';
+  var dots = D.series.map(function(p, i){
+    return '<circle cx="' + X(i) + '" cy="' + Y(p.v) + '" r="3" style="animation-delay:' + (600 + i * 40) + 'ms"><title>' +
+      p.k + ": " + nf(p.v) + "</title></circle>";
+  }).join("");
+  svg.innerHTML = area + path + dots;
+  var step = Math.max(1, Math.round(n / 6));
+  D.series.forEach(function(p, i){ if (i % step === 0 || i === n - 1) {
+    var sp = document.createElement("span"); sp.textContent = p.k; ax.appendChild(sp); } });
+}
+
+function slices(){
+  var box = document.getElementById("slices"); box.innerHTML = "";
+  var tot = D.slices.reduce(function(a, b){ return a + b.v; }, 0) || 1;
+  D.slices.forEach(function(s, i){
+    var row = document.createElement("div"); row.className = "slice";
+    var dot = document.createElement("span"); dot.className = "dot"; dot.style.background = COLOURS[i % COLOURS.length];
+    var nm = document.createElement("span"); nm.textContent = s.k;
+    var v = document.createElement("span"); v.className = "v"; v.textContent = nf(s.v) + " · " + Math.round(s.v / tot * 100) + "%";
+    row.appendChild(dot); row.appendChild(nm); row.appendChild(v); box.appendChild(row);
+  });
+}
+
+function bars(){
+  var box = document.getElementById("bars"); box.innerHTML = "";
+  var max = Math.max.apply(null, D.bars.map(function(b){ return b.v; })) || 1;
+  D.bars.forEach(function(b, i){
+    var row = document.createElement("div"); row.className = "bar";
+    var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = b.k; nm.title = b.k;
+    var tr = document.createElement("span"); tr.className = "track";
+    var fl = document.createElement("span"); fl.className = "fill";
+    fl.style.background = "linear-gradient(90deg," + COLOURS[i % COLOURS.length] + ",rgba(255,255,255,.35))";
+    tr.appendChild(fl);
+    var val = document.createElement("span"); val.className = "val"; val.textContent = nf(b.v);
+    row.appendChild(nm); row.appendChild(tr); row.appendChild(val); box.appendChild(row);
+    setTimeout(function(){ fl.style.width = Math.max(3, b.v / max * 100) + "%"; }, 60 + i * 70);
+  });
+}
+
+function table(){
+  var th = document.getElementById("thead"), tb = document.getElementById("tbody");
+  th.innerHTML = ""; tb.innerHTML = "";
+  D.table.cols.forEach(function(c){
+    var e = document.createElement("th"); e.textContent = pick(c.label); th.appendChild(e);
+  });
+  D.table.rows.forEach(function(r, i){
+    var tr = document.createElement("tr"); tr.style.animationDelay = (i * 40) + "ms";
+    r.forEach(function(c){ var td = document.createElement("td"); td.textContent = cell(c); tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+}
+
+function apply(){
+  var two = document.getElementById("two"), one = document.getElementById("one");
+  if (!D.series.length) { document.getElementById("c-series").style.display = "none"; }
+  else { document.getElementById("c-series").style.display = ""; }
+  if (!D.slices.length) { document.getElementById("c-slices").style.display = "none"; }
+  else { document.getElementById("c-slices").style.display = ""; }
+  if (!D.series.length || !D.slices.length) { two.style.gridTemplateColumns = "1fr"; }
+  else { two.style.gridTemplateColumns = ""; }
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.getElementById("lang").textContent = T[lang].lang;
+  document.getElementById("mark").textContent = T[lang].mark;
+  document.getElementById("title").textContent = lang === "ar" ? ar(pick(D.title)) : pick(D.title);
+  document.getElementById("sub").textContent = lang === "ar" ? ar(pick(D.sub)) : pick(D.sub);
+  document.getElementById("h-series").innerHTML = T[lang].series + "<em>" + pick(D.measure_label) + "</em>";
+  document.getElementById("h-slices").textContent = T[lang].slices;
+  document.getElementById("h-bars").innerHTML = T[lang].bars + "<em>" + pick(D.bars_label) + "</em>";
+  document.getElementById("h-table").textContent = T[lang].table;
+  document.getElementById("foot").innerHTML = T[lang].foot;
+  kpis(); series(); slices(); bars(); table();
+}
+
+document.getElementById("lang").addEventListener("click", function(){
+  lang = lang === "ar" ? "en" : "ar";
+  try { localStorage.setItem("dash_lang", lang); } catch (e) {}
+  apply();
+});
+apply();
+</script>
+</body>
+</html>
