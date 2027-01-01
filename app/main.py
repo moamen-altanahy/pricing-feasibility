@@ -58,6 +58,12 @@ kit.install(app, app_name="Product Pricing and Feasibility",
             db_check=db_check,
             demo_txn=lambda: rollback_probe(db()))
 
+# The nine-section status page reads one payload: the CI record, the checks this request ran, and
+# the axes in docs/axes.json. /status itself is served by the kit above.
+from . import status_surface  # noqa: E402
+
+status_surface.install(app, db_check=db_check, app_name="pricing-feasibility")
+
 
 def db():
     return Database()
