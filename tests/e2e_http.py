@@ -70,7 +70,11 @@ def status_json_ok():
 def status_page_ok():
     status, _headers, raw = request("/status")
     assert status == 200, "status %s" % status
-    assert "Production status" in raw, "page title missing"
+    # the nine-section page names itself in the title and draws its sections from /api/status
+    assert "pricing-feasibility \u00b7 Status" in raw, "page title missing"
+    assert raw.count("box.appendChild(section(") == 9, "the page no longer has nine sections"
+    payload = request("/api/status")[2]
+    assert '"numbersSource"' in payload, "the status payload is not answering"
 
 
 def headers_ok():
