@@ -1,10 +1,10 @@
 {
   "generated": true,
-  "generatedAt": "2027-01-01T08:41:32.920313+00:00",
-  "commit": "2c8e470a02d35683df5fd7a2d428c89bdd89e993",
+  "generatedAt": "2027-01-02T08:59:45.304139+00:00",
+  "commit": "17b527deea1ffcd1eb34cc6867bd4f38a5656384",
   "branch": "main",
-  "runId": "53114484136",
-  "runUrl": "https://github.com/moamen-altanahy/pricing-feasibility/actions/runs/53114484136",
+  "runId": "53275363981",
+  "runUrl": "https://github.com/moamen-altanahy/pricing-feasibility/actions/runs/53275363981",
   "audit": {
     "tool": "pip-audit",
     "critical": 0,
@@ -13,26 +13,26 @@
     "low": 0,
     "total": 17,
     "note": "pip-audit reports advisories without severity scores",
-    "at": "2027-01-01"
+    "at": "2027-01-02"
   },
   "tests": {
     "valid": true,
-    "unit": 36,
+    "unit": 37,
     "integration": 0,
     "e2e": 8,
     "browser": 5,
-    "total": 49,
-    "passed": 49,
+    "total": 50,
+    "passed": 50,
     "failed": 0
   },
   "coverage": {
-    "statements": 77.67695099818512,
-    "branches": 77.67695099818512,
-    "functions": 77.67695099818512,
-    "lines": 77.67695099818512
+    "statements": 77.88135593220339,
+    "branches": 77.88135593220339,
+    "functions": 77.88135593220339,
+    "lines": 77.88135593220339
   },
   "load": {
-    "p95Ms": 39.5,
+    "p95Ms": 66,
     "requests": 200,
     "errors": 0,
     "rateLimited": 0
