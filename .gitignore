@@ -16,3 +16,4 @@ node_modules/
 *.log
 status.json.tmp
 .coverage
+ui/node_modules/

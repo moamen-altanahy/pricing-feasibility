@@ -1,3 +1,4 @@
+from pathlib import Path
 PAGE = """<!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
@@ -128,206 +129,7 @@ svg.chart{width:100%;height:auto;display:block}
 </footer>
 <script>document.getElementById("dl").onclick=function(){var p=new URLSearchParams({recipe:document.getElementById("recipe").value,month:document.getElementById("month").value,margin:document.getElementById("margin").value,volume:document.getElementById("volume").value,fixed:document.getElementById("fixed").value,wage:document.getElementById("wage").value,tariff:document.getElementById("tariff").value,packaging:document.getElementById("packaging").value});location.href="/api/analyze.csv?"+p.toString();};</script>
 <div id="toast"><div></div></div>
-<script>
-var state = {recipe:'can', month:'', margin:25, volume:300000, fixed:12000, wage:3.5, tariff:0.12, packaging:8};
-function el(id){ return document.querySelector('#' + id); }
-function fmt(n, d){ var v = (n === null || n === undefined) ? 0 : n; return Number(v).toLocaleString('en-US', {minimumFractionDigits: d||0, maximumFractionDigits: d||0}); }
-function money(n, d){ return '<span dir="ltr">$ ' + fmt(n, d === undefined ? 2 : d) + '</span>'; }
-function num(n, d){ return '<span dir="ltr">' + fmt(n, d === undefined ? 2 : d) + '</span>'; }
-function pct(n){ return '<span dir="ltr">' + fmt(n, 1) + '%</span>'; }
-// A phone keyboard set to Arabic sends ٣٠٠٠٠٠, which Number() reads as NaN. Fold the digits back
-// to ASCII before anything numeric looks at them.
-function digits(v){
-  return String(v === null || v === undefined ? '' : v)
-    .replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); })
-    .replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); })
-    .replace(/[\u066B]/g, '.').replace(/[\u066C]/g, '').replace(/[\u060C]/g, '');
-}
-function num0(v){ var n = Number(digits(v)); return isFinite(n) ? n : NaN; }
-function markStale(msg, id){
-  var n = el('stale');
-  n.textContent = msg;
-  n.hidden = false;
-  el('result').classList.add('stale');
-  el('dl').disabled = true;
-  if (id) el(id).setAttribute('aria-invalid', 'true');
-}
-function clearStale(){
-  el('stale').hidden = true;
-  el('result').classList.remove('stale');
-  el('dl').disabled = false;
-  ['margin','volume','fixed','wage','tariff','packaging'].forEach(function(k){ el(k).removeAttribute('aria-invalid'); });
-}
-function esc(s){ return String(s === null || s === undefined ? '' : s).replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
-function toast(m){ var t = document.querySelector('#toast div'); t.textContent = m; el('toast').classList.add('on'); setTimeout(function(){ el('toast').classList.remove('on'); }, 2400); }
-var VLABEL = {feasible:'قابلة للتنفيذ', thin:'هامش ضيق', infeasible:'غير مجدية'};
-
-function query(){
-  var p = new URLSearchParams();
-  p.set('recipe', state.recipe);
-  p.set('month', state.month);
-  p.set('margin', state.margin);
-  p.set('volume', state.volume);
-  p.set('fixed', state.fixed);
-  p.set('wage', state.wage);
-  p.set('tariff', state.tariff);
-  p.set('packaging', state.packaging);
-  return p.toString();
-}
-
-async function load(){
-  var r;
-  try { r = await fetch('/api/analyze?' + query()); }
-  catch (e) { markStale('مش قادر أوصل للسيرفر — الأرقام المعروضة من آخر إدخال صحيح.'); return; }
-  var d = await r.json();
-  if (!r.ok || d.detail) {
-    // The numbers on screen belong to the last accepted input. Say so instead of leaving them
-    // looking like the answer to what was just typed.
-    markStale('الإدخال ده مرفوض (' + (d.detail || ('HTTP ' + r.status)) + '). الأرقام المعروضة من آخر إدخال صحيح.', badField());
-    return;
-  }
-  clearStale();
-  state.month = d.month;
-  el('month').value = d.month;
-  el('batch').textContent = 'الدفعة: ' + d.recipe.unit_ar + ' — ' + d.recipe.name_en;
-  var v = el('verdict');
-  v.className = 'verdict ' + d.verdict;
-  v.innerHTML = VLABEL[d.verdict] + '<span>' + esc(d.reason) + '</span>';
-
-  el('kpis').innerHTML = [
-    ['تكلفة الوحدة', money(d.cost_unit, 3), 'الدفعة: ' + money(d.cost.total)],
-    ['سعر البيع للوحدة', money(d.price_unit, 3), 'بهامش ' + pct(d.margin)],
-    ['سعر الدفعة', money(d.price_batch), 'لكل ' + esc(d.recipe.unit_ar.replace('لكل ', ''))],
-    ['حجم التعادل شهرياً', num(Math.ceil(d.breakeven_units || 0), 0), 'المخطط: ' + num(d.volume, 0)],
-    ['الربح الشهري', money(d.monthly_profit), 'بعد التكاليف الثابتة'],
-    ['متسع السعر', d.headroom === null ? '—' : pct(d.headroom), 'قبل أن يهبط الهامش إلى 10%']
-  ].map(function(r){ return '<div class="kpi"><div class="k">' + r[0] + '</div><div class="v">' + r[1] + '</div><div class="s">' + r[2] + '</div></div>'; }).join('');
-
-  var rows = d.cost.lines.map(function(l){
-    return '<tr><td>' + esc(l.commodity) + '</td><td>' + num(l.qty, 3) + '</td><td>' + money(l.price, 2) + '</td><td>' + money(l.cost) + '</td></tr>';
-  }).join('');
-  el('cost').innerHTML =
-    '<thead><tr><th>المدخل</th><th>الكمية</th><th>السعر المنشور</th><th>التكلفة</th></tr></thead><tbody>' +
-    rows +
-    '<tr><td>العمل</td><td>' + num(d.recipe.labor_hours, 1) + ' ساعة</td><td>' + money(state.wage) + '</td><td>' + money(d.cost.labor) + '</td></tr>' +
-    '<tr><td>الطاقة</td><td>' + num(d.recipe.energy_kwh, 0) + ' kWh</td><td>' + money(state.tariff) + '</td><td>' + money(d.cost.energy) + '</td></tr>' +
-    '<tr><td>التغليف</td><td>—</td><td>—</td><td>' + money(d.cost.packaging) + '</td></tr>' +
-    '<tr><td>مصاريف غير مباشرة</td><td>' + pct(d.recipe.overhead_pct) + '</td><td>—</td><td>' + money(d.cost.overhead) + '</td></tr>' +
-    '</tbody><tfoot><tr><td>إجمالي الدفعة</td><td></td><td></td><td>' + money(d.cost.total) + '</td></tr></tfoot>';
-
-  el('sens').innerHTML =
-    '<thead><tr><th>تغير أسعار المدخلات</th><th>تكلفة الدفعة</th><th>الهامش عند السعر الحالي</th></tr></thead><tbody>' +
-    d.sensitivity.map(function(s){
-      return '<tr><td>' + (s.shift > 0 ? '+' : '') + num(s.shift, 0) + '%</td><td>' + money(s.cost) + '</td><td>' + (s.margin === null ? '—' : pct(s.margin)) + '</td></tr>';
-    }).join('') + '</tbody>';
-
-  drawChart(d.history);
-  loadScenarios();
-}
-
-function drawChart(h){
-  if (!h || h.length < 2) { el('chart').innerHTML = '<p class="muted">لا بيانات كافية.</p>'; return; }
-  var w = 320, ht = 90, pad = 6;
-  var vals = h.map(function(p){ return p.cost; });
-  var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
-  var span = (max - min) || 1;
-  var pts = h.map(function(p, i){
-    var x = pad + i * (w - 2 * pad) / (h.length - 1);
-    var y = ht - pad - (p.cost - min) * (ht - 2 * pad) / span;
-    return x.toFixed(1) + ',' + y.toFixed(1);
-  }).join(' ');
-  el('chart').innerHTML = '<svg class="chart" viewBox="0 0 ' + w + ' ' + ht + '" preserveAspectRatio="none">' +
-    '<polyline fill="none" stroke="#0f6b57" stroke-width="2" points="' + pts + '"></polyline></svg>';
-  var first = h[0], last = h[h.length - 1];
-  el('chartnote').innerHTML = 'من ' + esc(first.month) + ' (' + money(first.cost) + ') إلى ' + esc(last.month) + ' (' + money(last.cost) + ') — أدنى ' + money(min) + ' وأعلى ' + money(max) + ' للدفعة.';
-}
-
-async function loadScenarios(){
-  var d = await (await fetch('/api/scenarios')).json();
-  if (!d.rows || !d.rows.length) { el('scenarios').innerHTML = '<p class="muted">لا سيناريوهات محفوظة بعد.</p>'; return; }
-  el('scenarios').innerHTML = d.rows.map(function(r){
-    return '<div class="sc"><div><div><b>' + esc(r.name) + '</b> <span class="tag ' + esc(r.verdict) + '">' + (VLABEL[r.verdict] || esc(r.verdict)) + '</span></div>' +
-      '<div class="muted">' + esc(r.recipe_id) + ' · ' + esc(r.month) + ' · سعر الوحدة ' + money(r.price_unit, 3) + ' · تعادل ' + num(r.breakeven_units, 0) + '</div></div>' +
-      '<button class="btn ghost small" data-del="' + esc(r.id) + '">حذف</button></div>';
-  }).join('');
-  Array.prototype.forEach.call(document.querySelectorAll('[data-del]'), function(b){
-    b.onclick = async function(){
-      await fetch('/api/scenarios/' + b.dataset.del, {method:'DELETE'});
-      toast('تم الحذف');
-      loadScenarios();
-    };
-  });
-}
-
-async function boot(){
-  var r = await (await fetch('/api/recipes')).json();
-  el('recipe').innerHTML = r.rows.map(function(x){
-    return '<option value="' + esc(x.id) + '">' + esc(x.name_ar) + '</option>';
-  }).join('');
-  var h = await (await fetch('/api/analyze?recipe=' + encodeURIComponent(r.rows[0].id))).json();
-  el('month').innerHTML = h.months.map(function(m){
-    return '<option value="' + esc(m) + '">' + esc(m.replace('M', '-')) + '</option>';
-  }).join('');
-  state.month = h.months[h.months.length - 1];
-  el('month').value = state.month;
-  applyRecipe(h.recipe);
-  await load();
-}
-
-function applyRecipe(rec){
-  el('margin').value = rec.margin;
-  el('volume').value = rec.volume;
-  el('fixed').value = rec.fixed_cost;
-  el('packaging').value = rec.packaging;
-  state.margin = rec.margin;
-  state.volume = rec.volume;
-  state.fixed = rec.fixed_cost;
-  state.packaging = rec.packaging;
-}
-
-function badField(){
-  var bad = ['margin','volume','fixed','wage','tariff','packaging'].filter(function(k){
-    var v = el(k).value; return v !== '' && !isFinite(num0(v));
-  });
-  if (bad.length) return bad[0];
-  if (num0(el('volume').value) <= 0) return 'volume';
-  var m = num0(el('margin').value);
-  if (m < 0 || m >= 95) return 'margin';
-  return '';
-}
-function bind(id, key, cast){
-  el(id).onchange = function(e){
-    var raw = e.target.value;
-    // Write the folded value back so the field and the number agree.
-    if (digits(raw) !== raw) e.target.value = digits(raw);
-    state[key] = cast ? cast(digits(raw)) : raw;
-    load();
-  };
-}
-bind('margin', 'margin', Number);
-bind('volume', 'volume', Number);
-bind('fixed', 'fixed', Number);
-bind('wage', 'wage', Number);
-bind('tariff', 'tariff', Number);
-bind('packaging', 'packaging', Number);
-el('month').onchange = function(e){ state.month = e.target.value; load(); };
-el('recipe').onchange = async function(e){
-  state.recipe = e.target.value;
-  var h = await (await fetch('/api/analyze?recipe=' + encodeURIComponent(state.recipe) + '&month=' + encodeURIComponent(state.month))).json();
-  applyRecipe(h.recipe);
-  load();
-};
-el('save').onclick = async function(){
-  var name = el('sname').value.trim();
-  if (!name) { toast('اكتب اسم السيناريو'); return; }
-  var body = {name:name, recipe_id:state.recipe, month:state.month, margin:state.margin, wage:state.wage,
-              tariff:state.tariff, packaging:state.packaging, fixed_cost:state.fixed, volume:state.volume};
-  var res = await fetch('/api/scenarios', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
-  if (res.ok) { el('sname').value = ''; toast('تم الحفظ'); loadScenarios(); }
-  else { var e2 = await res.json(); toast('خطأ: ' + (e2.detail || 'لم يُحفظ')); }
-};
-boot();
-</script>
+<script id="page-script"></script>
 
 <script>
 /* English is the default; Arabic is one click away and is the original text of the page.
@@ -488,5 +290,12 @@ FOOTER_BADGE = r"""<div id="footer-badge" hidden style="text-align:center;font-s
 <script id="footer-badge-script">(function(){var e=document.getElementById('footer-badge');if(!e)return;
 function put(s){if(!s)return false;var t=s.tests&&typeof s.tests.total==='number'?s.tests.total:null;var c=s.coverage?(s.coverage.lines!=null?s.coverage.lines:s.coverage.statements):null;if(t==null&&c==null)return false;var p=[];if(t!=null)p.push(t+' tests');if(c!=null)p.push((Math.round(c*10)/10)+'% coverage');e.textContent=p.join(' \u00b7 ');e.hidden=false;return true;}
 fetch('/status.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(s){if(put(s))return;throw 0;}).catch(function(){fetch('/api/status',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(s){put(s);}).catch(function(){});});})();</script>"""
+# The page's client script is TypeScript (ui/src/page.ts), compiled to ui/dist/page.js and inlined
+# here, so the browser runs the compiled file and nothing typed by hand. CI fails when the compiled
+# file and its source disagree, and this raises rather than serving a page with no script when the
+# build output is missing from the deploy bundle.
+PAGE_SCRIPT = Path(__file__).resolve().parents[1] / "ui" / "dist" / "page.js"
+PAGE = PAGE.replace('<script id="page-script"></script>', "<script>\n" + PAGE_SCRIPT.read_text(encoding="utf-8") + "</script>")
+
 PAGE = PAGE.replace('</body>', UPGRADE_BADGE + '</body>')
 PAGE = PAGE.replace('</body>', FOOTER_BADGE + '</body>')
