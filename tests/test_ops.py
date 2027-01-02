@@ -71,3 +71,9 @@ def test_error_sink_stores_a_report_and_refuses_an_empty_one(client):
 
 def test_the_api_still_answers(client):
     assert client.get("/api/recipes").status_code == 200
+
+def test_the_badge_counts_pending_sections(client):
+    """A green badge above a Pending row is the lie the standard exists to prevent."""
+    html = client.get("/status").text
+    assert "refreshBadge" in html, "the page no longer recomputes the badge from its rows"
+    assert "items pending" in html, "the badge has no wording for a page with pending rows"
