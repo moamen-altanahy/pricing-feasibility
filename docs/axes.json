@@ -1,0 +1,40 @@
+{
+  "real_data": {
+    "status": "verified",
+    "value": "PostgreSQL behind the API: 1,920 price rows, the saved scenarios and their computed results are rows, and every figure on the dashboard is fetched through the API",
+    "evidence": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/app/db.py"
+  },
+  "staging": {
+    "status": "verified",
+    "value": "a staging deployment of its own on its own Neon project (twilight-dew), running the staging branch",
+    "url": "https://pricing-feasibility-staging.vercel.app",
+    "evidence": "https://pricing-feasibility-staging.vercel.app/health"
+  },
+  "security": {
+    "status": "verified",
+    "value": "per-client write limits, security headers on every response, and an audit row with the request id for every saved scenario; a refused save writes nothing",
+    "evidence": "https://pricing-feasibility.vercel.app/api/audit"
+  },
+  "monitoring": {
+    "status": "verified",
+    "value": "health with a database check, JSON logs carrying the request id, and a backup and restore drill that restored 2 tables and 1,920 rows identical",
+    "evidence": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/restore-drill.json"
+  },
+  "docs": {
+    "status": "verified",
+    "value": "architecture, decisions, runbook, case study and the generated API reference",
+    "evidence": "https://github.com/moamen-altanahy/pricing-feasibility/tree/main/docs"
+  },
+  "seed_data": {
+    "status": "verified",
+    "value": "1,920 price rows for 16 commodities over 120 months from the CMO series, with invalid input, empty results and permission refusals covered by tests",
+    "evidence": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/app/seed.py"
+  },
+  "demo_video": {
+    "status": "verified",
+    "kind": "recording",
+    "value": "a short walkthrough recording served by this deployment and a written case study",
+    "url": "/demo/video",
+    "evidence": "https://github.com/moamen-altanahy/pricing-feasibility/blob/main/docs/CASE-STUDY.md"
+  }
+}

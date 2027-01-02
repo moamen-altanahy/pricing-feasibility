@@ -40,10 +40,25 @@ def test_status_json_is_served(client):
     assert "generated" in r.json()
 
 
-def test_status_page_renders(client):
+def test_status_page_renders_the_nine_sections(client):
     r = client.get("/status")
     assert r.status_code == 200
-    assert "Production status" in r.text
+    # the page draws its nine sections from /api/status; the shell names all nine in the script
+    assert r.text.count("box.appendChild(section(") == 9
+    assert "Nine sections, one per production item" in r.text
+    assert "/api/status" in r.text
+
+
+def test_api_status_carries_what_each_section_needs(client):
+    r = client.get("/api/status")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["live"]["status"] == "ok"
+    assert body["live"]["checks"]["db"]["ok"] is True
+    assert body["ci"]["tests"]["total"] > 0
+    assert body["ci"]["coverage"]["lines"] > 0
+    assert body["axes"]["real_data"]["status"] == "verified"
+    assert body["axes"]["demo_video"]["url"]
 
 
 def test_error_sink_stores_a_report_and_refuses_an_empty_one(client):
