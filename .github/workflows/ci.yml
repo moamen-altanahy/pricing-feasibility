@@ -38,6 +38,19 @@ jobs:
           pip install -r requirements.txt
           pip install uvicorn pytest pytest-cov coverage httpx
 
+      - name: Typecheck and build the page's TypeScript
+        run: |
+          set -eo pipefail
+          cd ui
+          npm ci
+          npm run typecheck
+          npm run build
+          cd ..
+          if ! git diff --quiet -- ui/dist; then
+            echo "::error title=ui-dist::ui/dist does not match ui/src - run npm run build in ui/ and commit it"
+            git diff --stat -- ui/dist
+            exit 1
+          fi
       - name: Tests with coverage
         run: |
           coverage run -m pytest -q --junitxml=junit.xml
